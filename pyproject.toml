@@ -21,6 +21,7 @@ build-backend = "uv_build"
 
 [project.entry-points."agent_swarm.problems"]
 inference-arena = "inference_arena:MeasuredProblem"
+inference-kernels = "inference_arena.verification.problem:KernelProblem"
 inference-frontier = "inference_arena.frontier.problem:League"
 
 [project.scripts]

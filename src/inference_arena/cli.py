@@ -4,6 +4,7 @@ import sys
 from importlib import import_module
 
 COMMANDS = {
+    "proof": ("verification.checker", "Check paged attention math and PTX with Lean"),
     "trace": ("workload", "Generate or score a seeded one-hour trace"),
     "bench": ("frontier.cli", "Run inference policy benchmarks and inspect baselines"),
     "replay": ("measurement.replay", "Probe or measure a live vLLM server"),

@@ -52,13 +52,16 @@ def plan(policy, counts):
     return result
 
 
-def attention_cases(torch, source):
+def attention_cases(torch, source, output):
     import cupy as cp
 
-    kernel = cp.RawKernel(
-        source, "attention", options=("--std=c++17",), backend="nvrtc"
-    )
-    kernel.compile()
+    from ..verification.ptx import ENTRY, compile_ptx, save
+
+    target = "".join(map(str, torch.cuda.get_device_capability(0)))
+    data, meta = compile_ptx(source, target)
+    save(output, source, data, meta)
+    module = cp.RawModule(path=str(output / "attention.ptx"))
+    kernel = module.get_function(ENTRY)
     for seed, lengths, shared in [
         (9, [17, 257, 1000, 4097], 0),
         (11, [2048, 3072, 4095, 8192] * 3, 64),
@@ -181,7 +184,7 @@ def benchmark(name, candidate, output):
         except ValueError:
             return 0.0
     cases = (
-        attention_cases(torch, candidate)
+        attention_cases(torch, candidate, output)
         if name == "paged-attention"
         else moe_cases(torch, candidate)
     )
@@ -214,6 +217,10 @@ def benchmark(name, candidate, output):
     (output / "timings.json").write_text(
         json.dumps(dict(cases=metrics, speedup=ratio), indent=2) + "\n"
     )
+    return reward(ratio, metrics)
+
+
+def reward(ratio, metrics):
     return (
         1 - 1 / ratio
         if math.isfinite(ratio)

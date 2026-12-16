@@ -13,7 +13,7 @@ cpu)
     docker build -f docker/Simulator.Dockerfile -t inference-arena-cpu:v1 "$tmp"
     ;;
 gpu)
-    docker build -f docker/GPU.Dockerfile -t inference-arena-gpu:v1 "$tmp"
+    docker build -f docker/GPU.Dockerfile -t inference-arena-gpu:v2 "$tmp"
     ;;
 *) exit 2 ;;
 esac

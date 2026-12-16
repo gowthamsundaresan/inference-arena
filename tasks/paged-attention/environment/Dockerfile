@@ -1,2 +1,2 @@
-FROM inference-arena-gpu:v1
+FROM inference-arena-gpu:v2
 WORKDIR /app

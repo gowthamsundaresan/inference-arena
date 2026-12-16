@@ -1,0 +1,33 @@
+name: Inference Arena · Paged attention
+problem: inference-kernels
+standings: run
+limits:
+  teams: 100
+  agents: 300
+  team_size: 3
+  parallel: unlimited
+  evaluations: 1
+  evaluation_cpus: 2
+  evaluation_memory_mb: 16384
+  supervisor_interval_seconds: 300
+  turns: unlimited
+  interval_seconds: 30
+  timeout_seconds: 300
+  evaluation_timeout_seconds: 660
+models:
+  coordinator: {harness: codex, id: gpt-6.3-astra}
+  opus: {harness: claude, id: claude-opus-5-5}
+  cuda: {harness: codex, id: gpt-6.2-astra}
+  verifier: {harness: codex, id: gpt-6.3-astra}
+supervisor: coordinator
+roles:
+  InferenceEngineer: Analyze the attention algorithm, numerical stability, and timing evidence.
+  CUDAEngineer: Implement and tune attention.cu. Share the measured build hash with the team.
+  FormalVerificationEngineer: Use the proof tools to check indexing, reduction math and measured PTX. Report assumptions, gaps and counterexamples to the team.
+teams:
+  - name: Atlas
+    focus: Improve paged decode attention. Keep measured speed and proof coverage separate.
+    members:
+      - {role: InferenceEngineer, model: opus}
+      - {role: CUDAEngineer, model: cuda}
+      - {role: FormalVerificationEngineer, model: verifier}

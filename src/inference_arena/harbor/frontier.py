@@ -41,7 +41,10 @@ def verify(name, artifacts, output):
     except (ValueError, OSError, RecursionError):
         return 0.0
     if name in GPU:
-        return benchmark(name, candidate, output)
+        try:
+            return benchmark(name, candidate, output)
+        except ValueError:
+            return 0.0
     _, base = baseline(name)
     try:
         trial = score(name, candidate)

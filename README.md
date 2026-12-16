@@ -56,6 +56,8 @@ The second command uses your accounts continuously. Open <http://127.0.0.1:8790>
 
 For a remote deployment, run `uv run swarm setup my-runner --repo ../inference-arena` from the Agent Swarm checkout. Setup fetches the pinned inputs automatically. The server stores each run under `~/.local/share/agent-swarm/runs/<name>/`.
 
+The optional [paged attention team](docs/verification.md) pairs inference and CUDA engineers with a formal verification engineer. Lean checks run on CPU. Timing requires a GPU.
+
 ## Reproducibility
 
 The repository contains tasks, controls, input definitions and verifiers. Run histories, solutions, local charts and experiment reports stay in the run directory. The private report refreshes after each verified improvement. Benchmark execution leaves tracked files untouched.
