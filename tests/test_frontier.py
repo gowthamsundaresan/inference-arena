@@ -61,6 +61,7 @@ class Frontier(unittest.TestCase):
             "x[0]",
             "True",
             "1e400",
+            "9" * 317,
             "2**50",
             "f(x)",
             "future",

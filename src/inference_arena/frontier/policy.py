@@ -1,5 +1,4 @@
 import ast
-import math
 import operator
 
 BINARY = {
@@ -37,9 +36,7 @@ def expression(text, fields):
 
     def build(node):
         match node:
-            case ast.Constant(value=n) if (
-                type(n) in (float, int) and math.isfinite(n) and abs(n) <= 1e9
-            ):
+            case ast.Constant(value=n) if type(n) in (float, int) and abs(n) <= 1e9:
                 return lambda _: float(n)
             case ast.Name(id=k) if k in fields:
                 return operator.itemgetter(k)
