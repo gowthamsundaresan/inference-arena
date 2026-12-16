@@ -1,3 +1,4 @@
+import argparse
 import fcntl
 import re
 from datetime import UTC, datetime
@@ -56,7 +57,7 @@ def plot(tasks: tuple[Standing, ...]) -> str:
     return "\n".join(out) + "\n"
 
 
-def results(report: Report) -> str:
+def results(report: Report, *, local=False) -> str:
     lines = [
         "![Baseline and best simulated on-time rate for each workload](docs/assets/results.svg)",
         "",
@@ -80,7 +81,13 @@ def results(report: Report) -> str:
         "",
         f"[Merge log](docs/merges.md) · {n} verified {'improvement' if n == 1 else 'improvements'}",
     ]
-    return "\n".join(lines)
+    text = "\n".join(lines)
+    if local:
+        text = text.replace("docs/assets/results.svg", "results.svg").replace(
+            "docs/merges.md", "merges.md"
+        )
+        text = re.sub(r"\[([^\]]+)\]\(tasks/[^)]+\)", r"\1", text)
+    return text
 
 
 def merge_log(report: Report) -> str:
@@ -123,7 +130,21 @@ def replace(path: Path, text: str):
         temp.unlink(missing_ok=True)
 
 
-def export(root: Path, report: Report):
+def export_run(directory: Path, report: Report):
+    directory.mkdir(parents=True, exist_ok=True)
+    replace(directory / "results.svg", plot(report.tasks))
+    replace(
+        directory / "merges.md",
+        merge_log(report).replace("../README.md#simulated-results", "README.md"),
+    )
+    replace(
+        directory / "README.md",
+        "# Simulated results\n\n" + results(report, local=True) + "\n",
+    )
+    replace(directory / "report.json", report.model_dump_json(indent=2) + "\n")
+
+
+def export(root: Path, report: Report, *, replace_history=False):
     if [t.key for t in report.tasks] != list(PROFILES):
         raise ValueError("Expected the five Arena workloads")
     readme = root / "README.md"
@@ -139,7 +160,11 @@ def export(root: Path, report: Report):
         before, _, rest = text.partition(START)
         old, _, after = rest.partition(END)
         previous = HEAD.search(old)
-        if previous and previous[1] not in {m.revision for m in report.merges}:
+        if (
+            not replace_history
+            and previous
+            and previous[1] not in {m.revision for m in report.merges}
+        ):
             raise ValueError(
                 "Refusing to overwrite results from a newer or different history"
             )
@@ -147,3 +172,16 @@ def export(root: Path, report: Report):
         replace(root / "docs/assets/results.svg", plot(report.tasks))
         replace(root / "docs/merges.md", merge_log(report))
         replace(readme, updated)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Copy one run's latest standings to the public README and chart."
+    )
+    parser.add_argument("run", type=Path)
+    parser.add_argument(
+        "--replace", action="store_true", help="Replace a snapshot from another run"
+    )
+    args = parser.parse_args()
+    report = Report.model_validate_json((args.run / "report/report.json").read_bytes())
+    export(Path.cwd(), report, replace_history=args.replace)

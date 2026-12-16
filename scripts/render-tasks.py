@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -18,7 +19,7 @@ timeout_sec = 900.0
 cpus = 2
 memory_mb = 8192
 """
-IMAGE = "inference-arena-sim:0.26.0-v1"
+IMAGE = "inference-arena-sim:0.26.0-v2"
 ANSWERS = {
     "long-tail": {"max_num_batched_tokens": 9216},
     "burst": {"max_num_seqs": 512},
@@ -28,10 +29,13 @@ ANSWERS = {
 }
 
 
-def render(root):
+def render(root, *, competitive=False):
+    flag = " --competitive" if competitive else ""
     options = "\n".join(f"- `{k}` — `{json.dumps(v)}`" for k, v in OPTIONS.items())
     for name, mix in MIXES.items():
-        base = reference(name)
+        base = reference(name, competitive=competitive)
+        if competitive and base["good"] == base["offered"]:
+            continue
         task = root / name
         for sub in ("tests", "environment"):
             (task / sub).mkdir(parents=True, exist_ok=True)
@@ -56,7 +60,7 @@ Choose one value for each field.
 Run a trial with the reference settings below. Edit the values to try alternatives.
 
 ```sh
-python -m inference_arena.simulation.runner {name} --settings '{json.dumps(DEFAULTS)}'
+python -m inference_arena.simulation.runner {name}{flag} --settings '{json.dumps(base["settings"])}'
 ```
 
 Write the complete four-field JSON object to `/logs/artifacts/candidate.json`.
@@ -64,10 +68,10 @@ A separate verifier replays the fixed hour with your settings.
 """)
         test = task / "tests/test.sh"
         test.write_text(
-            f"#!/bin/sh\nset -eu\nexec python -I -m inference_arena.harbor.simulated {name}\n"
+            f"#!/bin/sh\nset -eu\nexec python -I -m inference_arena.harbor.simulated {name}{flag}\n"
         )
         test.chmod(0o755)
-        if name in ANSWERS:
+        if not competitive and name in ANSWERS:
             config = DEFAULTS | ANSWERS[name]
             validate(config)
             solution = task / "solution/solve.sh"
@@ -80,4 +84,10 @@ A separate verifier replays the fixed hour with your settings.
 
 
 if __name__ == "__main__":
-    render(Path("tasks"))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--competitive", action="store_true")
+    args = parser.parse_args()
+    render(
+        Path("runs/competitive-tasks" if args.competitive else "tasks"),
+        competitive=args.competitive,
+    )

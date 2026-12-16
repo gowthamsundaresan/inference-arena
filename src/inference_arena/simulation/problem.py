@@ -2,7 +2,6 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path
 
 from agent_swarm.problem import Baseline, Problem, ProblemTool
 from agent_swarm.reporting import Presentation
@@ -10,7 +9,7 @@ from agent_swarm.suite import Suite
 from pydantic import BaseModel, ConfigDict
 
 from ..workload import MIXES, PROFILES
-from .blis import DEFAULTS, OPTIONS, binary, simulate, validate
+from .blis import OPTIONS, binary, simulate, validate
 from .runner import PROTOCOL, description, reference
 
 
@@ -30,9 +29,10 @@ def metrics(row):
 
 
 class SimulationProblem(Problem):
-    def __init__(self, profile=None):
+    def __init__(self, profile=None, *, competitive=False):
         self.profile = profile or os.environ.get("ARENA_PROFILE", "burst")
-        self.base = reference(self.profile)
+        self.base = reference(self.profile, competitive=competitive)
+        self.tested = self.base.pop("tested", [])
         binary()
         identity = json.dumps([self.base, OPTIONS], sort_keys=True).encode()
         self.version = (
@@ -75,7 +75,7 @@ class SimulationProblem(Problem):
         )
 
     def baseline(self):
-        return Baseline(dict(DEFAULTS), metrics(self.base))
+        return Baseline(dict(self.base["settings"]), metrics(self.base))
 
     def validate(self, candidate):
         validate(candidate)
@@ -100,6 +100,14 @@ class SimulationProblem(Problem):
             lambda _: {"baseline": self.base, "options": OPTIONS},
             allow_supervisor=True,
         )
+        if self.tested:
+            yield ProblemTool(
+                "comparison",
+                "See settings already tested during baseline tuning and their on-time counts.",
+                Inspect,
+                lambda _: self.tested,
+                allow_supervisor=True,
+            )
         if os.environ.get("ARENA_ARXIV") == "1":
             from .papers import Search, search
 
@@ -112,14 +120,20 @@ class SimulationProblem(Problem):
 
 
 class League(Suite):
-    def __init__(self):
-        super().__init__({name: SimulationProblem(name) for name in PROFILES})
-        self.report_root = os.environ.get("ARENA_REPORT_ROOT") or os.environ.get(
-            "SWARM_PROJECT_ROOT"
+    def __init__(self, *, competitive=False):
+        super().__init__(
+            {
+                name: SimulationProblem(name, competitive=competitive)
+                for name in PROFILES
+            }
         )
 
-    def write_report(self, report):
-        if self.report_root:
-            from ..reporting.league import export
+    def write_run_report(self, report, directory):
+        from ..reporting.league import export_run
 
-            export(Path(self.report_root), report)
+        export_run(directory, report)
+
+
+class CompetitiveLeague(League):
+    def __init__(self):
+        super().__init__(competitive=True)

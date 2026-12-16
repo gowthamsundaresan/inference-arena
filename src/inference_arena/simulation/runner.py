@@ -10,17 +10,27 @@ BASELINES = Path(__file__).with_name("baselines")
 PROTOCOL = "blis-v1"
 
 
-def reference(profile):
+def reference(profile, *, competitive=False):
     if profile not in PROFILES:
         raise ValueError("Unknown workload")
-    record = json.loads((BASELINES / f"{profile}.json").read_text())
+    folder = BASELINES / "competitive" if competitive else BASELINES
+    record = json.loads((folder / f"{profile}.json").read_text())
+    validate(record["settings"])
+    if competitive:
+        rows = record["tested"]
+        for row in rows:
+            validate({key: value for key, value in row.items() if key != "good"})
+        if (record["settings"] | {"good": record["good"]}) not in rows or record[
+            "good"
+        ] != max(row["good"] for row in rows):
+            raise ValueError("Competitive baseline must be the best replay")
     requests = list(trace(profile))
     digest = hashlib.sha256(b"".join(map(encode, requests))).hexdigest()
     if (
         record["mode"] != "simulation"
         or record["profile"] != profile
         or record["trace_sha256"] != digest
-        or record["settings"] != DEFAULTS
+        or (not competitive and record["settings"] != DEFAULTS)
         or record["simulator"] != PIN
         or record["offered"] != len(requests)
         or not 0 <= record["good"] <= len(requests)
@@ -36,7 +46,7 @@ def description(profile, base):
         "Maximize the number of requests with first token within 1 second (5 for at least 8192 input tokens) "
         "and remaining tokens averaging at most 50 ms each. Timeouts and drops earn zero. "
         "The simulator assumes correct tokens. This measures simulated timing only. "
-        f"Baseline {base['good']} of {base['offered']} with {json.dumps(DEFAULTS)}. "
+        f"Baseline {base['good']} of {base['offered']} with {json.dumps(base['settings'])}. "
         f"Submit one JSON object with all four keys, choosing one value per key from {json.dumps(OPTIONS)}. "
         "Do not submit scores or change the model, hardware, request stream or timing rules."
     )
@@ -53,11 +63,16 @@ async def main():
         default={},
         help="JSON overrides for the reference configuration",
     )
+    parser.add_argument(
+        "--competitive", action="store_true", help="Start from the tuned settings"
+    )
     parser.add_argument("--out", type=Path)
     opt = parser.parse_args()
     if not isinstance(opt.settings, dict):
         parser.error("--settings expects a JSON object")
-    config = DEFAULTS | opt.settings
+    config = (
+        reference(opt.profile, competitive=opt.competitive)["settings"] | opt.settings
+    )
     validate(config)
     result = await simulate(opt.profile, config)
     text = json.dumps(result, indent=2) + "\n"

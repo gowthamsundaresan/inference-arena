@@ -2,25 +2,19 @@
 
 How many requests can an inference server finish on time when traffic changes over an hour?
 
-Five [Harbor tasks](tasks/) replay the same seeded traffic for every candidate. Tune batching, concurrency, memory use and prefix caching. Run one experiment yourself or let [Agent Swarm](https://github.com/gowthamsundaresan/agent-swarm) search across all five workloads.
+Five [Harbor tasks](tasks/) replay the same seeded traffic for every candidate. Tune batching, concurrency, memory use and prefix caching. Run one experiment yourself or let [Agent Swarm](https://github.com/gowthamsundaresan/agent-swarm) search for improvements. The league starts from the best verified settings for each workload.
 
 **The results below are CPU simulations.** No GPU measurements have been collected. [BLIS](https://github.com/inference-sim/inference-sim/tree/v0.26.0) models vLLM serving Llama 3.1 8B Instruct on an H100. It estimates timing and assumes correct output. Use the [hardware guide](docs/hardware.md) to check actual tokens and latency on a live server.
+
+The [competitive baseline](#workloads-and-scoring) is a reproducible tuning exercise on fixed traces. A win here establishes a better configuration for that replay. Transfer to new traffic and real GPUs requires independent testing.
 
 ## Simulated results
 
 ![Baseline and best simulated on-time rate for each workload](docs/assets/results.svg)
 
-| Workload | Winning team | Baseline | Best | Lift |
-| --- | --- | ---: | ---: | ---: |
-| [Burst](tasks/burst) | Atlas | 97.807% | 100.000% | +2.193 pp |
-| [Long tail](tasks/long-tail) | Helix | 97.902% | 98.027% | +0.124 pp |
-| [Cache churn](tasks/cache-churn) | Orbit | 28.614% | 28.818% | +0.204 pp |
-| [Long decode](tasks/long-decode) | Helix | 50.169% | 58.062% | +7.893 pp |
-| [Shift](tasks/shift) | Orbit | 78.327% | 78.609% | +0.282 pp |
+The baseline still holds on all five workloads. No swarm improvements have been published.
 
-Snapshot from 2026-12-16 17:06 UTC · Solution revision `aa2752433e`
-
-[Merge log](docs/merges.md) · 6 verified improvements
+[Merge log](docs/merges.md) · 0 verified improvements
 
 ## Run an experiment
 
@@ -39,17 +33,19 @@ The first run uses the [reference settings](src/inference_arena/simulation/scena
 
 ![Hourly traffic for each workload, with requests, input tokens and output tokens per minute](docs/assets/traffic.svg)
 
-| Task | Traffic during the hour | On time | Share |
+| Task | Traffic during the hour | Original | Tuned |
 | --- | --- | ---: | ---: |
-| [burst](tasks/burst) | Two five-minute surges from 4 to 75 requests/s | 52,127 / 53,296 | 97.81% |
-| [long-tail](tasks/long-tail) | About one in ten prompts has 8,192 to 24,576 tokens | 21,284 / 21,740 | 97.90% |
-| [cache-churn](tasks/cache-churn) | Shared and unique prefixes with a five-minute lull | 6,311 / 22,056 | 28.61% |
-| [long-decode](tasks/long-decode) | Long outputs with two peaks at 10 requests/s | 6,083 / 12,125 | 50.17% |
-| [shift](tasks/shift) | Short requests, long prompts, then long outputs | 14,145 / 18,059 | 78.33% |
+| [burst](tasks/burst) | Two five-minute surges from 4 to 75 requests/s | 52,127 | 53,296 / 53,296 |
+| [long-tail](tasks/long-tail) | About one in ten prompts has 8,192 to 24,576 tokens | 21,284 | 21,311 / 21,740 |
+| [cache-churn](tasks/cache-churn) | Shared and unique prefixes with a five-minute lull | 6,311 | 6,356 / 22,056 |
+| [long-decode](tasks/long-decode) | Long outputs with two peaks at 10 requests/s | 6,083 | 7,046 / 12,125 |
+| [shift](tasks/shift) | Short requests, long prompts, then long outputs | 14,145 | 14,201 / 18,059 |
 
 One point requires a first token within **1 second** of scheduled arrival, or **5 seconds** for inputs of at least 8,192 tokens. Each additional token must take at most **50 ms** on average. Queue time counts. Drops and timeouts earn zero.
 
-The [baseline records](src/inference_arena/simulation/baselines/) use a batch budget of 8,192 tokens, 256 sequences, 90% GPU memory utilization and prefix caching. These are fixed starting settings. The best setting for each workload remains open.
+The [baseline records](src/inference_arena/simulation/baselines/) use a batch budget of 8,192 tokens, 256 sequences, 90% GPU memory utilization and prefix caching. The [tuned records](src/inference_arena/simulation/baselines/competitive/) include the settings and counts for all 54 comparison replays. We replayed the previous winners and Harbor solutions. For each open workload we also tested 2,048, 8,192 and 9,216 batch tokens with 256 or 512 sequences and 90% or 95% memory, then retested the winner with caching off. Identical configurations ran once per workload. The batch range follows [vLLM’s tuning guidance](https://docs.vllm.ai/en/stable/configuration/optimization/). These are our own measurements in simulation.
+
+Reproduce the comparison with `uv run python scripts/tune.py`. Use `uv run arena simulate shift --competitive` to replay one tuned configuration. Burst reached 100% and is closed for this round.
 
 ## Run with Harbor
 
@@ -61,6 +57,8 @@ uv run --no-project --python 3.13 --with harbor==0.28.0 harbor run -p tasks -a o
 ```
 
 Use `-p tasks/burst` for one workload. The agent submits a JSON configuration. A [separate verifier](https://docs.harborframework.com/tasks/separate-verifier) replays it from scratch. Harbor awards the fraction on time for a strict improvement over the baseline and zero otherwise.
+
+The bundled tasks use the original settings so the examples have known solutions. Run `uv run python scripts/render-tasks.py --competitive` to generate the four open tasks in `runs/competitive-tasks/` with the league thresholds. These tasks have no supplied answers.
 
 ## Run with Agent Swarm
 
@@ -74,12 +72,18 @@ uv run --with-editable ../agent-swarm swarm check configs/league.yaml
 
 **The next command uses your accounts continuously.** The league starts with five teams, each pairing an inference engineer and a kernel engineer. The orchestrator can scale up to 100 teams as resources allow. All active workers can run at once. Simulation capacity scales separately with CPU and memory. Teams stay on a workload until they win or it reaches 100%. Other teams can join them and read its public discussion. BLIS evaluates serving settings only. Custom CUDA kernels require hardware testing.
 
-Every published win refreshes the chart, standings and [merge log](docs/merges.md) in the checkout selected by `ARENA_REPORT_ROOT`. The [dashboard](docs/assets/dashboard.png) uses the same verified results. The log shows lift over the previous winner. The chart compares with the original baseline. The controller never pushes these files to a remote repository.
-
-Open the dashboard at <http://127.0.0.1:8790>. Stop with Ctrl+C and use the same command to resume.
+Every win raises the score to beat. The competition has no turn limit. Choose a new run directory to start from the tuned baselines or reuse a directory to resume. Open the dashboard at <http://127.0.0.1:8790>. Stop with Ctrl+C.
 
 ```sh
-ARENA_REPORT_ROOT="$PWD" uv run --with-editable ../agent-swarm swarm run configs/league.yaml --state runs/league
+uv run --with-editable ../agent-swarm swarm run configs/league.yaml --state runs/competitive-1
+```
+
+Each run keeps its own standings, solution history, [dashboard](docs/assets/dashboard.png) data and live report. Open `runs/competitive-1/report/README.md` for the chart and merge log. On a server, look under `~/.local/share/agent-swarm/runs/<name>/report/`. Running a competition leaves the checkout clean.
+
+To update the public snapshot, run the command below and review the diff before committing. Add `--replace` to switch histories. Only the selected standings, chart and merge log go into the checkout. The controller never pushes to GitHub.
+
+```sh
+uv run --with-editable ../agent-swarm python -m inference_arena.reporting.league runs/competitive-1
 ```
 
 For an eight-turn pilot, use [configs/simulation.yaml](configs/simulation.yaml) and a separate state directory. Set `ARENA_PROFILE` to select a workload. Set `ARENA_ARXIV=1` to let workers read recent arXiv abstracts on predefined topics.

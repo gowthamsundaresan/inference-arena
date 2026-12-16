@@ -13,4 +13,4 @@ fi
 cp -R src/inference_arena "$tmp/"
 find "$tmp" -type d -name __pycache__ -prune -exec rm -rf {} +
 cp docker/Simulator.Dockerfile "$tmp/Dockerfile"
-docker build -t inference-arena-sim:0.26.0-v1 "$tmp"
+docker build -t inference-arena-sim:0.26.0-v2 "$tmp"

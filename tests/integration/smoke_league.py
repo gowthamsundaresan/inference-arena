@@ -1,11 +1,9 @@
 import asyncio
 import json
-import os
 import shlex
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from agent_swarm.config import Config, Submit
 from agent_swarm.problem import resolve
@@ -13,18 +11,29 @@ from agent_swarm.publish import publish
 from agent_swarm.store import Store
 from agent_swarm.tools import Turn
 
+from inference_arena.reporting.league import export
+
 
 async def run(root):
     config = Config.load(Path("configs/league.yaml"))
+    competitive = resolve(config.problem)
+    assert config.standings == "run" and config.limits.turns == "unlimited"
+    fresh = Store(root / "fresh/state.sqlite", config, competitive, False)
+    publish(fresh)
+    assert fresh.snapshot()["problems"]["burst"]["solved"]
+    assert fresh.snapshot()["score"]["shift"]["on_time"] == 14201
+    assert fresh.context(fresh.claim()["id"])["assignment"] != "burst"
+    assert (root / "fresh/report/report.json").exists()
+    assert not (root / "README.md").exists()
+    config.problem = "inference-suite"
     readme = root / "README.md"
     readme.write_text("Intro\n## Simulated results\n\n## Run an experiment\nOutro\n")
-    with patch.dict(os.environ, ARENA_REPORT_ROOT=str(root)):
-        problem = resolve(config.problem)
+    problem = resolve(config.problem)
     store = Store(root / "state.sqlite", config, problem, False, domain_root=root)
     publish(store)
 
-    chart = root / "docs/assets/results.svg"
-    log = root / "docs/merges.md"
+    chart = root / "report/results.svg"
+    log = root / "report/merges.md"
     assert "No swarm improvements" in log.read_text()
 
     async def play(agent):
@@ -46,7 +55,7 @@ async def run(root):
         assert all(
             last[key] in log.read_text() for key in ["team", "task", "lift", "change"]
         )
-        assert last["after"] in readme.read_text()
+        assert last["after"] in (root / "report/README.md").read_text()
         print(task, store.snapshot()["score"][task]["on_time"], flush=True)
 
     for _ in config.teams:
@@ -77,6 +86,11 @@ async def run(root):
     original = log.read_text()
     publish(resumed)
     assert log.read_text() == original and len(resumed.report.merges) == 5
+    assert (
+        readme.read_text()
+        == "Intro\n## Simulated results\n\n## Run an experiment\nOutro\n"
+    )
+    export(root, resumed.report)
     assert readme.read_text().startswith("Intro\n") and readme.read_text().endswith(
         "Outro\n"
     )

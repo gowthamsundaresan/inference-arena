@@ -125,6 +125,29 @@ class Simulation(unittest.TestCase):
                     )
                 )
 
+    def test_competitive_tasks_share_the_best_replay(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runpy.run_path("scripts/render-tasks.py")["render"](root, competitive=True)
+            self.assertEqual(
+                {x.name for x in root.iterdir()}, set(PROFILES) - {"burst"}
+            )
+            for name in PROFILES:
+                base = reference(name, competitive=True)
+                self.assertGreater(base["good"], reference(name)["good"])
+                self.assertEqual(
+                    base["good"], max(row["good"] for row in base["tested"])
+                )
+                if name == "burst":
+                    self.assertEqual(base["good"], base["offered"])
+                    continue
+                task = root / name
+                self.assertFalse((task / "solution").exists())
+                self.assertIn("--competitive", (task / "tests/test.sh").read_text())
+                self.assertIn(
+                    json.dumps(base["settings"]), (task / "instruction.md").read_text()
+                )
+
     def test_untrusted_files(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "candidate"
@@ -146,6 +169,18 @@ class Simulation(unittest.TestCase):
 
 
 class Grading(unittest.IsolatedAsyncioTestCase):
+    async def test_tuned_tie_earns_zero(self):
+        base = reference("shift", competitive=True)
+        with (
+            TemporaryDirectory() as tmp,
+            patch("inference_arena.harbor.simulated.simulate", return_value=base),
+        ):
+            root = Path(tmp)
+            path = root / "candidate"
+            path.write_text(json.dumps(base["settings"]))
+            self.assertEqual(await verify("shift", path, root, competitive=True), 0)
+            self.assertGreater(await verify("shift", path, root), 0)
+
     async def test_only_verified_strict_improvements_score(self):
         base = reference("burst")
         with (

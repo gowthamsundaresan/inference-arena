@@ -1,0 +1,115 @@
+{
+  "mode": "simulation",
+  "profile": "cache-churn",
+  "settings": {
+    "enable_prefix_caching": true,
+    "gpu_memory_utilization": 0.9,
+    "max_num_batched_tokens": 8192,
+    "max_num_seqs": 512
+  },
+  "simulator": "v0.26.0+93da4b49d15c542ff60cadecf950b0f4f56d1aa2",
+  "scenario_sha256": "70ebc1c8e10c48ac397a3f8235d3011550bc08ab607a97ccb56ac77d8666bfdc",
+  "trace_sha256": "ee98ead5010a4c52072d99b8a84c728a20eb633e1aa0135052a55baa9fe0af96",
+  "good": 6356,
+  "offered": 22056,
+  "fates": {
+    "completed": 9353,
+    "timed_out": 12703
+  },
+  "cached_tokens": 60104704,
+  "preemptions": 0,
+  "p99_first_ms": 129004.848,
+  "tested": [
+    {
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": true,
+      "good": 6356
+    },
+    {
+      "max_num_batched_tokens": 2048,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.95,
+      "enable_prefix_caching": true,
+      "good": 6343
+    },
+    {
+      "max_num_batched_tokens": 2048,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": true,
+      "good": 6343
+    },
+    {
+      "max_num_batched_tokens": 2048,
+      "max_num_seqs": 256,
+      "gpu_memory_utilization": 0.95,
+      "enable_prefix_caching": true,
+      "good": 6310
+    },
+    {
+      "max_num_batched_tokens": 2048,
+      "max_num_seqs": 256,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": true,
+      "good": 6310
+    },
+    {
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.95,
+      "enable_prefix_caching": true,
+      "good": 6356
+    },
+    {
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 256,
+      "gpu_memory_utilization": 0.95,
+      "enable_prefix_caching": true,
+      "good": 6311
+    },
+    {
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 256,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": true,
+      "good": 6311
+    },
+    {
+      "max_num_batched_tokens": 9216,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.95,
+      "enable_prefix_caching": true,
+      "good": 6355
+    },
+    {
+      "max_num_batched_tokens": 9216,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": true,
+      "good": 6355
+    },
+    {
+      "max_num_batched_tokens": 9216,
+      "max_num_seqs": 256,
+      "gpu_memory_utilization": 0.95,
+      "enable_prefix_caching": true,
+      "good": 6310
+    },
+    {
+      "max_num_batched_tokens": 9216,
+      "max_num_seqs": 256,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": true,
+      "good": 6310
+    },
+    {
+      "max_num_batched_tokens": 8192,
+      "max_num_seqs": 512,
+      "gpu_memory_utilization": 0.9,
+      "enable_prefix_caching": false,
+      "good": 10
+    }
+  ]
+}

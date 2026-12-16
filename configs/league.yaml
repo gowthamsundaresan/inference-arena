@@ -1,5 +1,6 @@
 name: Inference Arena
-problem: inference-suite
+problem: inference-competitive
+standings: run
 limits:
   teams: 100
   agents: 200

@@ -1,8 +1,8 @@
+import argparse
 import asyncio
 import json
 import os
 import stat
-import sys
 from pathlib import Path
 
 from ..simulation.blis import simulate, validate
@@ -29,8 +29,8 @@ def read_candidate(path):
     return config
 
 
-async def verify(profile, artifact, output):
-    base = reference(profile)
+async def verify(profile, artifact, output, *, competitive=False):
+    base = reference(profile, competitive=competitive)
     try:
         candidate = read_candidate(artifact)
     except (ValueError, OSError, RecursionError):
@@ -46,8 +46,17 @@ async def verify(profile, artifact, output):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("profile")
+    parser.add_argument("--competitive", action="store_true")
+    args = parser.parse_args()
     output = Path("/logs/verifier")
     reward = asyncio.run(
-        verify(sys.argv[1], Path("/logs/artifacts/candidate.json"), output)
+        verify(
+            args.profile,
+            Path("/logs/artifacts/candidate.json"),
+            output,
+            competitive=args.competitive,
+        )
     )
     (output / "reward.txt").write_text(f"{reward}\n")
