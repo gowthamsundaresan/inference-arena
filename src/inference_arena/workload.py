@@ -1,5 +1,3 @@
-"""Generate offered requests and grade measurements from a trusted replay."""
-
 import argparse
 import hashlib
 import json
@@ -9,7 +7,6 @@ from random import Random
 
 HOUR = 3600
 DEFAULT_SEED = 42
-# End time in seconds, arrivals per second, request mix.
 PROFILES = {
     "burst": [
         (900, 4, "short"),
@@ -59,7 +56,6 @@ class Request:
 
 
 def trace(profile: str, seed: int = DEFAULT_SEED):
-    """Use independent arrival and content streams. Clients never wait for a reply."""
     arrivals = Random(f"arrivals/{seed}")
     content = Random(f"content/{seed}")
     start = index = 0
@@ -126,7 +122,6 @@ def integer(value):
 
 
 def on_time(request, first_us, end_us):
-    """Both hardware and simulation count from the scheduled arrival."""
     limit = 5_000_000 if request.input_tokens >= 8192 else 1_000_000
     return first_us <= limit and end_us - first_us <= 50_000 * (
         request.output_tokens - 1
@@ -134,7 +129,6 @@ def on_time(request, first_us, end_us):
 
 
 def score(requests, observations):
-    """Times are microseconds since the start of the replay, including queueing."""
     offered = {r.id: r for r in requests}
     if not offered:
         raise ValueError("The trace is empty")
@@ -170,7 +164,9 @@ def score(requests, observations):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Generate offered requests and grade measurements from a trusted replay."
+    )
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     group = parser.add_mutually_exclusive_group(required=True)

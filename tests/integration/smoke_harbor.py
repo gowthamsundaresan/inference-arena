@@ -1,5 +1,3 @@
-"""Run an isolated Harbor packaging test using invented timestamps only."""
-
 import subprocess
 import tempfile
 from pathlib import Path

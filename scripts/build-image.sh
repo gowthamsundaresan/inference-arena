@@ -1,5 +1,4 @@
 #!/bin/sh
-# Stage only the simulator and package. Never send local runs to Docker.
 set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)

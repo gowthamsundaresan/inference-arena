@@ -1,5 +1,3 @@
-"""Opt-in public literature search. Never send prompts or agent-supplied free text."""
-
 import asyncio
 import time
 from typing import Literal

@@ -1,5 +1,3 @@
-"""Simulate one full hour of traffic on the CPU. Results never count as hardware evidence."""
-
 import argparse
 import hashlib
 import json
@@ -45,7 +43,9 @@ def description(profile, base):
 
 
 async def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Simulate one full hour of traffic on the CPU. Results never count as hardware evidence."
+    )
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument(
         "--settings",

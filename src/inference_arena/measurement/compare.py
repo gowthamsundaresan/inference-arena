@@ -1,5 +1,3 @@
-"""Recompute repeated measurements, compare to defaults and export a task manifest."""
-
 import argparse
 import json
 import os
@@ -97,7 +95,6 @@ def compare(reference, folders, destination):
         runs = sorted(groups[key])
         median, path, checksum = runs[n // 2]
         beats = runs[0][0] > default[-1][0]
-        # Never publish an apparent median win whose repeat ranges overlap.
         eligible = beats or median <= default[n // 2][0]
         report.append(
             {
@@ -130,7 +127,9 @@ def compare(reference, folders, destination):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Recompute repeated measurements, compare to defaults and export a task manifest."
+    )
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("folders", nargs="+", type=Path)

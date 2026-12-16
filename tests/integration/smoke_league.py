@@ -1,5 +1,3 @@
-"""Replay Harbor reference answers through Agent Swarm without opening model sessions."""
-
 import asyncio
 import json
 import os
@@ -19,7 +17,7 @@ from agent_swarm.tools import Turn
 async def run(root):
     config = Config.load(Path("configs/league.yaml"))
     readme = root / "README.md"
-    readme.write_text("Intro\n<!-- arena:results -->\n<!-- arena:end -->\nOutro\n")
+    readme.write_text("Intro\n## Simulated results\n\n## Run an experiment\nOutro\n")
     with patch.dict(os.environ, ARENA_REPORT_ROOT=str(root)):
         problem = resolve(config.problem)
     store = Store(root / "state.sqlite", config, problem, False, domain_root=root)
@@ -51,13 +49,11 @@ async def run(root):
         assert last["after"] in readme.read_text()
         print(task, store.snapshot()["score"][task]["on_time"], flush=True)
 
-    # Reserve both members before the first can win. Only one submits per team.
     for _ in config.teams:
         agent, partner = store.claim(), store.claim()
         assert agent["team"] == partner["team"]
         store.finish(partner["id"], partner["lease"])
         await play(agent)
-        # Each promotion schedules an immediate review, even during a cooldown.
         reviewer = store.claim()
         assert reviewer["id"] == "supervisor"
         turn = Turn(store, reviewer, False)

@@ -1,5 +1,3 @@
-"""Optional Agent Swarm adapter. The simulator owns every experimental result."""
-
 import hashlib
 import json
 import math

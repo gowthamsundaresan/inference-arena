@@ -1,5 +1,3 @@
-"""Runs in the separate Harbor verifier. The only agent input is a choice ID."""
-
 import json
 import os
 import stat

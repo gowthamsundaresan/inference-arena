@@ -33,7 +33,11 @@ uv run arena replay measure burst --model "$MODEL" --revision "$REVISION" \
   --reference runs/burst-reference.json --hardware "$HARDWARE" --engine "$ENGINE" \
   --out runs/default-1
 
-# Restart the server with max_num_seqs set to 64 before this example.
+```
+
+Restart the server with `max_num_seqs` set to 64 before this example.
+
+```sh
 uv run arena replay measure burst --model "$MODEL" --revision "$REVISION" \
   --reference runs/burst-reference.json --hardware "$HARDWARE" --engine "$ENGINE" \
   --settings '{"max_num_seqs":64}' --out runs/tuned-1

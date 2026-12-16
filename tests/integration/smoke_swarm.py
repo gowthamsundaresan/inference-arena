@@ -1,5 +1,3 @@
-"""Check controller integration without starting model sessions or containers."""
-
 import json
 import os
 import subprocess

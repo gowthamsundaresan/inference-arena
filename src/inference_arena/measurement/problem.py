@@ -1,5 +1,3 @@
-"""Agent Swarm adapter for an operator-supplied, measured Harbor task."""
-
 import hashlib
 import json
 import os

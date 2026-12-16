@@ -1,5 +1,3 @@
-"""Recompute a Harbor submission in the clean verifier container."""
-
 import asyncio
 import json
 import os

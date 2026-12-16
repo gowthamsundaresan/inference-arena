@@ -17,7 +17,6 @@ def success(r):
 
 
 def fixture(root, rows):
-    """Synthetic evidence for checking packaging only."""
     digest = hashlib.sha256(b"".join(map(encode, rows))).hexdigest()
     runs = []
     for i, name in enumerate(["default", "tuned"]):

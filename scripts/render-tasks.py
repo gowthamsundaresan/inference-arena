@@ -1,5 +1,3 @@
-"""Render plain Harbor tasks from the same workloads and baselines as the CLI."""
-
 import json
 from pathlib import Path
 
@@ -21,7 +19,6 @@ cpus = 2
 memory_mb = 8192
 """
 IMAGE = "inference-arena-sim:0.26.0-v1"
-# Reference answers are kept out of the image and the verifier.
 ANSWERS = {
     "long-tail": {"max_num_batched_tokens": 9216},
     "burst": {"max_num_seqs": 512},

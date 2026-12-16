@@ -1,5 +1,3 @@
-"""Build a Harbor configuration selection task from operator-owned replay logs."""
-
 import hashlib
 import json
 import shutil

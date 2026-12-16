@@ -1,5 +1,3 @@
-"""Publish only the verified league history to the operator's selected checkout."""
-
 import fcntl
 import re
 from datetime import UTC, datetime
@@ -11,13 +9,12 @@ from agent_swarm.reporting import Report, Standing
 
 from ..workload import PROFILES
 
-START = "<!-- arena:results -->"
-END = "<!-- arena:end -->"
-HEAD = re.compile(r"<!-- arena:head ([a-f0-9]{40,64}) -->")
+START = "## Simulated results\n"
+END = "\n## Run an experiment\n"
+HEAD = re.compile(r"^Solution revision `([a-f0-9]{40,64})`$", re.MULTILINE)
 
 
 def plot(tasks: tuple[Standing, ...]) -> str:
-    """A common 0–100% axis keeps even small improvements in context."""
     out = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="432" viewBox="0 0 1140 432" role="img" aria-labelledby="title description">',
         '<title id="title">On-time requests by workload</title>',
@@ -77,7 +74,7 @@ def results(report: Report) -> str:
             lines.append(
                 f"| [{task.title}](tasks/{task.key}) | {task.team or '—'} | {task.baseline} | {task.current} | {task.lift or '—'} |"
             )
-        lines += ["", f"<!-- arena:head {report.revision} -->"]
+        lines += ["", f"Solution revision `{report.revision}`"]
     n = len(report.merges)
     lines += [
         "",
@@ -130,7 +127,6 @@ def export(root: Path, report: Report):
     if [t.key for t in report.tasks] != list(PROFILES):
         raise ValueError("Expected the five Arena workloads")
     readme = root / "README.md"
-    # Serialize writers across controllers. Never reset a checkout to a different league.
     with (root / ".arena-report.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         text = readme.read_text()

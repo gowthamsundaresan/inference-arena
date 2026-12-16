@@ -1,5 +1,4 @@
 #!/bin/sh
-# Reuse the pinned Linux build across Agent Swarm releases on the same host.
 set -eu
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/inference-arena"
 mkdir -p "$cache" runs

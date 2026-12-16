@@ -1,5 +1,3 @@
-"""One CLI for both simulation and hardware experiments."""
-
 import argparse
 import asyncio
 import sys
@@ -15,7 +13,10 @@ COMMANDS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="arena", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="arena",
+        description="One CLI for both simulation and hardware experiments.",
+    )
     subs = parser.add_subparsers(dest="command", required=True)
     for name, (_, help_text) in COMMANDS.items():
         subs.add_parser(name, help=help_text, add_help=False)

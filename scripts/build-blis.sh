@@ -1,5 +1,4 @@
 #!/bin/sh
-# Build from a verified upstream revision. The operating system supplies Git and Go.
 set -eu
 dest="${1:-runs/blis}"
 pin=93da4b49d15c542ff60cadecf950b0f4f56d1aa2

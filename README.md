@@ -8,13 +8,11 @@ Five [Harbor tasks](tasks/) replay the same seeded traffic for every candidate. 
 
 ## Simulated results
 
-<!-- arena:results -->
 ![Baseline and best simulated on-time rate for each workload](docs/assets/results.svg)
 
 The baseline still holds on all five workloads. No swarm improvements have been published.
 
 [Merge log](docs/merges.md) · 0 verified improvements
-<!-- arena:end -->
 
 ## Run an experiment
 

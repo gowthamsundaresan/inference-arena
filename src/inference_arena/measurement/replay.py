@@ -1,5 +1,3 @@
-"""Generate trusted token references and replay fixed arrivals against vLLM."""
-
 import argparse
 import asyncio
 import hashlib
@@ -170,7 +168,6 @@ def load_reference(path, spec, requests):
 
 
 async def reference(client, url, spec, requests, path, workers):
-    # A checkpoint only contains fully validated completions. Never overwrite a reference.
     if path.exists():
         raise FileExistsError(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -217,7 +214,6 @@ async def reference(client, url, spec, requests, path, workers):
 async def measure(
     client, url, spec, requests, expected, dest, capacity, timeout=TIMEOUT_SECONDS
 ):
-    """No client-side waiting queue. A missed dispatch invalidates the run."""
     loop = asyncio.get_running_loop()
     outstanding = set()
     rows = []
@@ -299,7 +295,9 @@ def summary(requests, rows):
 
 
 async def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Generate trusted token references and replay fixed arrivals against vLLM."
+    )
     parser.add_argument("mode", choices=("probe", "reference", "measure"))
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("--url", default="http://127.0.0.1:8000/v1/completions")
@@ -338,7 +336,6 @@ async def main():
         parser.error("A reference file is required")
     requests = list(trace(opt.profile, opt.seed))
     spec = identity(requests, opt.profile, opt.seed, opt.model, opt.revision)
-    # Disable the library's connection queue and enforce absolute deadlines ourselves.
     async with aiohttp.ClientSession(
         connector=aiohttp.TCPConnector(limit=0),
         timeout=aiohttp.ClientTimeout(total=None),
@@ -347,7 +344,6 @@ async def main():
         trust_env=False,
     ) as client:
         if opt.mode == "probe":
-            # Use two prompts from the trace without producing admissible measurements.
             for request in (
                 requests[0],
                 max(requests, key=lambda r: r.input_tokens + r.output_tokens),

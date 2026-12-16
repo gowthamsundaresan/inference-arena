@@ -1,5 +1,3 @@
-"""Render the spread of measured scores without implying a significance test."""
-
 import json
 from html import escape
 from textwrap import wrap

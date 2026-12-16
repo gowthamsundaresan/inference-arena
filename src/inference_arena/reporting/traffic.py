@@ -1,5 +1,3 @@
-"""Draw the actual seed-42 arrivals and token volumes in one-minute bins."""
-
 from pathlib import Path
 
 from inference_arena.workload import PROFILES, trace

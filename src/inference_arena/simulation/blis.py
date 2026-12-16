@@ -1,5 +1,3 @@
-"""Translate fixed Arena workloads to BLIS v4 traces and check every simulated outcome."""
-
 import asyncio
 import csv
 import hashlib
@@ -54,7 +52,6 @@ def write_inputs(folder, requests, config):
         writer = csv.writer(stream)
         writer.writerow(FIELDS)
         for r in requests:
-            # BLIS adds prefix_length to input_tokens. Arena counts the prefix inside the input.
             writer.writerow(
                 [
                     r.id,
