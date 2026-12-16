@@ -43,10 +43,10 @@ def scenario(config):
     return result
 
 
-def write_inputs(folder, requests, config):
+def write_inputs(folder, requests, config, *, seed=DEFAULT_SEED):
     (folder / "arena.yaml").write_text(scenario(config))
     (folder / "trace.yaml").write_text(
-        f"trace_version: 4\ntime_unit: microseconds\nmode: converted\nworkload_seed: {DEFAULT_SEED}\n"
+        f"trace_version: 4\ntime_unit: microseconds\nmode: converted\nworkload_seed: {seed}\n"
     )
     with (folder / "trace.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
@@ -91,7 +91,7 @@ def binary():
     return path, env
 
 
-def command(path, folder):
+def command(path, folder, *, seed=DEFAULT_SEED):
     return [
         path,
         "replay",
@@ -104,25 +104,25 @@ def command(path, folder):
         "--trace-data",
         folder / "trace.csv",
         "--seed",
-        str(DEFAULT_SEED),
+        str(seed),
     ]
 
 
-async def simulate(profile, config):
+async def simulate(profile, config, *, seed=DEFAULT_SEED):
     validate(config)
     path, env = await asyncio.to_thread(binary)
     with TemporaryDirectory() as tmp:
         folder = Path(tmp)
 
         def prepare():
-            requests = list(trace(profile))
-            write_inputs(folder, requests, config)
+            requests = list(trace(profile, seed))
+            write_inputs(folder, requests, config, seed=seed)
             return requests
 
         requests = await asyncio.to_thread(prepare)
         with (folder / "output.json").open("wb") as stream:
             proc = await asyncio.create_subprocess_exec(
-                *command(path, folder),
+                *command(path, folder, seed=seed),
                 stdout=stream,
                 stderr=asyncio.subprocess.PIPE,
                 env=env,

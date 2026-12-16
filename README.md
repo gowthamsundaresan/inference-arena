@@ -6,15 +6,23 @@ Five [Harbor tasks](tasks/) replay the same seeded traffic for every candidate. 
 
 **The results below are CPU simulations.** No GPU measurements have been collected. [BLIS](https://github.com/inference-sim/inference-sim/tree/v0.26.0) models vLLM serving Llama 3.1 8B Instruct on an H100. It estimates timing and assumes correct output. Use the [hardware guide](docs/hardware.md) to check actual tokens and latency on a live server.
 
-The [competitive baseline](#workloads-and-scoring) is a reproducible tuning exercise on fixed traces. A win here establishes a better configuration for that replay. Transfer to new traffic and real GPUs requires independent testing.
+The [competitive baseline](#workloads-and-scoring) is a reproducible tuning exercise on fixed traces. A win here establishes a better configuration for that replay. See the [five proposed inference research tasks](docs/research.md) for experiments that go beyond configuration search.
 
 ## Simulated results
 
 ![Baseline and best simulated on-time rate for each workload](docs/assets/results.svg)
 
-The baseline still holds on all five workloads. No swarm improvements have been published.
+| Workload | Winning team | Baseline | Best | Lift |
+| --- | --- | ---: | ---: | ---: |
+| [Burst](tasks/burst) | — | 100.000% | 100.000% | — |
+| [Long tail](tasks/long-tail) | — | 98.027% | 98.027% | — |
+| [Cache churn](tasks/cache-churn) | Nova | 28.818% | 28.895% | +0.077 pp |
+| [Long decode](tasks/long-decode) | — | 58.111% | 58.111% | — |
+| [Shift](tasks/shift) | Helix | 78.637% | 78.698% | +0.061 pp |
 
-[Merge log](docs/merges.md) · 0 verified improvements
+Solution revision `e637125fa02ed89e4fb84c98e3770436bd90c744`
+
+[Merge log](docs/merges.md) · 4 verified improvements
 
 ## Run an experiment
 
@@ -28,6 +36,12 @@ uv run arena simulate burst --settings '{"max_num_seqs":512}'
 ```
 
 The first run uses the [reference settings](src/inference_arena/simulation/scenario.yaml). The second doubles the maximum number of concurrent sequences. Each run prints the number on time (`good`), total requests (`offered`), timeouts and first-token latency. Use `--out runs/result.json` to save a new result.
+
+To check whether a candidate improves on fresh traffic, replay it alongside the tuned baseline. Both receive the same requests for each seed. This check is separate from the standings.
+
+```sh
+uv run python scripts/check-transfer.py shift --settings '{"max_num_batched_tokens":1024}' --seeds 43 44 45 46 47
+```
 
 ## Workloads and scoring
 

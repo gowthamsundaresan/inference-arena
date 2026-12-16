@@ -25,9 +25,9 @@
 <g text-anchor="end" font-size="15" font-variant-numeric="tabular-nums"><text x="870" y="195" fill="#b7cfee">98.027%</text><text x="990" y="195">98.027%</text><text x="1106" y="195" fill="#99edb3">—</text></g>
 <text x="34" y="248" font-size="16" font-weight="600">Cache churn</text>
 <rect x="206" y="237" width="540" height="12" rx="4" fill="#263142"/>
-<rect x="206" y="237" width="155.615" height="12" rx="4" fill="#99edb3"/>
+<rect x="206" y="237" width="156.031" height="12" rx="4" fill="#99edb3"/>
 <rect x="206" y="237" width="155.615" height="12" rx="4" fill="#8dbafa"/>
-<g text-anchor="end" font-size="15" font-variant-numeric="tabular-nums"><text x="870" y="248" fill="#b7cfee">28.818%</text><text x="990" y="248">28.818%</text><text x="1106" y="248" fill="#99edb3">—</text></g>
+<g text-anchor="end" font-size="15" font-variant-numeric="tabular-nums"><text x="870" y="248" fill="#b7cfee">28.818%</text><text x="990" y="248">28.895%</text><text x="1106" y="248" fill="#99edb3">+0.077 pp</text></g>
 <text x="34" y="301" font-size="16" font-weight="600">Long decode</text>
 <rect x="206" y="290" width="540" height="12" rx="4" fill="#263142"/>
 <rect x="206" y="290" width="313.801" height="12" rx="4" fill="#99edb3"/>
@@ -35,7 +35,7 @@
 <g text-anchor="end" font-size="15" font-variant-numeric="tabular-nums"><text x="870" y="301" fill="#b7cfee">58.111%</text><text x="990" y="301">58.111%</text><text x="1106" y="301" fill="#99edb3">—</text></g>
 <text x="34" y="354" font-size="16" font-weight="600">Shift</text>
 <rect x="206" y="343" width="540" height="12" rx="4" fill="#263142"/>
-<rect x="206" y="343" width="424.638" height="12" rx="4" fill="#99edb3"/>
+<rect x="206" y="343" width="424.967" height="12" rx="4" fill="#99edb3"/>
 <rect x="206" y="343" width="424.638" height="12" rx="4" fill="#8dbafa"/>
-<g text-anchor="end" font-size="15" font-variant-numeric="tabular-nums"><text x="870" y="354" fill="#b7cfee">78.637%</text><text x="990" y="354">78.637%</text><text x="1106" y="354" fill="#99edb3">—</text></g>
+<g text-anchor="end" font-size="15" font-variant-numeric="tabular-nums"><text x="870" y="354" fill="#b7cfee">78.637%</text><text x="990" y="354">78.698%</text><text x="1106" y="354" fill="#99edb3">+0.061 pp</text></g>
 <text x="34" y="407" fill="#b3c2d3" font-size="14">Lift is the gain over the baseline in percentage points. A dash means no swarm improvement has been published.</text></g></svg>
