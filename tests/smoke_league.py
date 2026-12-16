@@ -1,0 +1,59 @@
+"""Replay Harbor reference answers through Agent Swarm without opening model sessions."""
+
+import asyncio
+import json
+import shlex
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from agent_swarm.config import Config, Submit
+from agent_swarm.problem import resolve
+from agent_swarm.publish import publish
+from agent_swarm.store import Store
+
+
+async def run(root):
+    config = Config.load(Path("configs/league.yaml"))
+    problem = resolve(config.problem)
+    store = Store(root / "state.sqlite", config, problem, False, domain_root=root)
+    publish(store)
+
+    async def play(agent):
+        actor, lease = agent["id"], agent["lease"]
+        task = store.context(actor)["assignment"]
+        script = Path("tasks", task, "solution/solve.sh").read_text()
+        candidate = json.loads(shlex.split(script.splitlines()[-1])[1])
+        await store.submit(
+            actor,
+            lease,
+            Submit(kind="submit", candidate=candidate, hypothesis="Harbor reference"),
+        )
+        store.finish(actor, lease)
+        print(task, store.snapshot()["score"][task]["on_time"], flush=True)
+
+    # Reserve both members before the first can win. Only one submits per team.
+    for _ in config.teams:
+        agent, partner = store.claim(), store.claim()
+        assert agent["team"] == partner["team"]
+        store.finish(partner["id"], partner["lease"])
+        await play(agent)
+    publish(store)
+    assert store.snapshot()["totals"] == {"promotions": 5, "trials": 5}
+    saved = subprocess.check_output(
+        ["git", f"--git-dir={store.domain}/solutions.git", "show", "main:solution.json"]
+    )
+    assert json.loads(saved)["score"] == store.snapshot()["score"]
+    resumed = Store(root / "state.sqlite", config, problem, False, domain_root=root)
+    with resumed.transaction() as db:
+        db.execute("UPDATE agents SET due=0 WHERE team IS NOT NULL")
+    next_agent = resumed.claim()
+    target = resumed.context(next_agent["id"])["assignment"]
+    other = resumed.snapshot()["problems"][target]
+    assert not other["solved"] and other["leader"].split("/")[0] != next_agent["team"]
+    print("Five promotions persisted. A challenger was assigned after restart.")
+
+
+if __name__ == "__main__":
+    with TemporaryDirectory() as tmp:
+        asyncio.run(run(Path(tmp)))

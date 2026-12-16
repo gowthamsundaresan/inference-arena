@@ -1,0 +1,24 @@
+name: Inference Arena simulation
+problem: inference-simulation
+limits:
+  teams: 2
+  agents: 4
+  parallel: 2
+  turns: 8
+  interval_seconds: 10
+  timeout_seconds: 120
+  evaluation_timeout_seconds: 960
+models:
+  coordinator: {harness: codex, id: gpt-6.1-terra}
+  researcher: {harness: claude, id: sonnet}
+  engineer: {harness: codex, id: gpt-6.1-sol}
+supervisor: coordinator
+roles:
+  Scheduling: Propose a fresh batching or concurrency setting each turn. Inspect the previous experiments before choosing.
+  Memory: Investigate cache and memory pressure. Coordinate with Scheduling, then submit a distinct configuration.
+teams:
+  - name: Atlas
+    focus: Beat the fixed BLIS baseline. Prefer a new candidate over repeating a board message.
+    members:
+      - {role: Scheduling, model: researcher}
+      - {role: Memory, model: engineer}

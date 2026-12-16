@@ -1,0 +1,28 @@
+name: Inference Arena
+problem: inference-suite
+limits:
+  teams: 5
+  agents: 10
+  parallel: 2
+  turns: unlimited
+  interval_seconds: 30
+  timeout_seconds: 180
+  evaluation_timeout_seconds: 960
+models:
+  coordinator: {harness: codex, id: gpt-6.1-terra}
+  researcher: {harness: claude, id: sonnet}
+  engineer: {harness: codex, id: gpt-6.1-sol}
+supervisor: coordinator
+roles:
+  Scheduling: Study previous trials and test a new batching or concurrency setting for the current workload.
+  Memory: Investigate memory pressure and cache reuse. Coordinate with your teammate before submitting a distinct setting.
+teams:
+  - name: Atlas
+    focus: &focus Improve the current workload. Share evidence with other teams when a result transfers.
+    members: &pair
+      - {role: Scheduling, model: researcher}
+      - {role: Memory, model: engineer}
+  - {name: Nova, focus: *focus, members: *pair}
+  - {name: Orbit, focus: *focus, members: *pair}
+  - {name: Helix, focus: *focus, members: *pair}
+  - {name: Vega, focus: *focus, members: *pair}

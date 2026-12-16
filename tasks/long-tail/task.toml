@@ -1,0 +1,12 @@
+schema_version = "1.4"
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 960.0
+
+[agent]
+timeout_sec = 900.0
+
+[environment]
+cpus = 2
+memory_mb = 8192

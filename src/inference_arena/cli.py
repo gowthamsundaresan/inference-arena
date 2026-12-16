@@ -1,0 +1,28 @@
+"""One CLI for both simulation and hardware experiments."""
+
+import argparse
+import asyncio
+import sys
+from importlib import import_module
+
+COMMANDS = {
+    "trace": ("workload", "Generate or score a seeded one-hour trace"),
+    "simulate": ("simulation.runner", "Run a CPU-only BLIS experiment"),
+    "replay": ("measurement.replay", "Probe or measure a live vLLM server"),
+    "compare": ("measurement.compare", "Compare repeated hardware measurements"),
+    "bundle": ("harbor.bundle", "Export measured choices as a Harbor task"),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="arena", description=__doc__)
+    subs = parser.add_subparsers(dest="command", required=True)
+    for name, (_, help_text) in COMMANDS.items():
+        subs.add_parser(name, help=help_text, add_help=False)
+    args = parser.parse_args(sys.argv[1:2])
+    sys.argv = [f"arena {args.command}", *sys.argv[2:]]
+    module = import_module("." + COMMANDS[args.command][0], __package__)
+    if asyncio.iscoroutinefunction(module.main):
+        asyncio.run(module.main())
+    else:
+        module.main()
