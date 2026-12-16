@@ -10,3 +10,4 @@ dist/
 .env.*
 .swarm/
 jobs/
+.arena-report.lock

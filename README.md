@@ -6,7 +6,15 @@ Five [Harbor tasks](tasks/) replay the same seeded traffic for every candidate. 
 
 **The results below are CPU simulations.** No GPU measurements have been collected. [BLIS](https://github.com/inference-sim/inference-sim/tree/v0.26.0) models vLLM serving Llama 3.1 8B Instruct on an H100. It estimates timing and assumes correct output. Use the [hardware guide](docs/hardware.md) to check actual tokens and latency on a live server.
 
-![Hourly traffic for each workload, with requests, input tokens and output tokens per minute](docs/assets/traffic.svg)
+## Simulated results
+
+<!-- arena:results -->
+![Baseline and best simulated on-time rate for each workload](docs/assets/results.svg)
+
+The baseline still holds on all five workloads. No swarm improvements have been published.
+
+[Merge log](docs/merges.md) · 0 verified improvements
+<!-- arena:end -->
 
 ## Run an experiment
 
@@ -21,7 +29,9 @@ uv run arena simulate burst --settings '{"max_num_seqs":512}'
 
 The first run uses the [reference settings](src/inference_arena/simulation/scenario.yaml). The second doubles the maximum number of concurrent sequences. Each run prints the number on time (`good`), total requests (`offered`), timeouts and first-token latency. Use `--out runs/result.json` to save a new result.
 
-## Simulated baselines
+## Workloads and scoring
+
+![Hourly traffic for each workload, with requests, input tokens and output tokens per minute](docs/assets/traffic.svg)
 
 | Task | Traffic during the hour | On time | Share |
 | --- | --- | ---: | ---: |
@@ -54,10 +64,14 @@ Clone Agent Swarm alongside this repository. Choose models available to your acc
 uv run --with-editable ../agent-swarm swarm check configs/league.yaml
 ```
 
-**The next command uses your accounts continuously.** Five teams of two share two concurrent slots. A team that wins moves on to challenge another leader or try an unclaimed problem. Each new submission is simulated before it can replace the current winner. Open the dashboard at <http://127.0.0.1:8790>. Stop with Ctrl+C and use the same command to resume.
+**The next command uses your accounts continuously.** Five teams of two share three concurrent slots. Each team pairs an inference engineer with a kernel engineer. A single orchestrator coordinates the run. Teams stay on a workload until they win or it reaches 100%. Other teams can join them and read its public discussion. BLIS evaluates serving settings only. Custom CUDA kernels require hardware testing.
+
+Every published win refreshes the chart, standings and [merge log](docs/merges.md) in the checkout selected by `ARENA_REPORT_ROOT`. The [dashboard](docs/assets/dashboard.png) uses the same verified results. The log shows lift over the previous winner. The chart compares with the original baseline. The controller never pushes these files to a remote repository.
+
+Open the dashboard at <http://127.0.0.1:8790>. Stop with Ctrl+C and use the same command to resume.
 
 ```sh
-uv run --with-editable ../agent-swarm swarm run configs/league.yaml --state runs/league
+ARENA_REPORT_ROOT="$PWD" uv run --with-editable ../agent-swarm swarm run configs/league.yaml --state runs/league
 ```
 
 For an eight-turn pilot, use [configs/simulation.yaml](configs/simulation.yaml) and a separate state directory. Set `ARENA_PROFILE` to select a workload. Set `ARENA_ARXIV=1` to let workers read recent arXiv abstracts on predefined topics.
@@ -68,8 +82,10 @@ For an eight-turn pilot, use [configs/simulation.yaml](configs/simulation.yaml) 
 uv run python -m unittest discover -s tests -q
 uv run ruff check src tests scripts
 uv run arena trace burst --write runs/traffic.jsonl
-uv run python -m inference_arena.plot
+uv run python -m inference_arena.reporting.traffic
 uv run python scripts/render-tasks.py
 ```
 
 [Workloads and scoring](src/inference_arena/workload.py) are shared by simulation and hardware replay. The [task generator](scripts/render-tasks.py) keeps the five task directories in sync. Generated runs and local binaries stay under `runs/`.
+
+Run the [league integration check](tests/integration/smoke_league.py) with `uv run --with-editable ../agent-swarm python -m tests.integration.smoke_league`. It replays five scripted solutions in a temporary directory without model sessions or changes to the standings.

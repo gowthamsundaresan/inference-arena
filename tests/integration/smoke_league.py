@@ -2,10 +2,12 @@
 
 import asyncio
 import json
+import os
 import shlex
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from agent_swarm.config import Config, Submit
 from agent_swarm.problem import resolve
@@ -15,11 +17,19 @@ from agent_swarm.store import Store
 
 async def run(root):
     config = Config.load(Path("configs/league.yaml"))
-    problem = resolve(config.problem)
+    readme = root / "README.md"
+    readme.write_text("Intro\n<!-- arena:results -->\n<!-- arena:end -->\nOutro\n")
+    with patch.dict(os.environ, ARENA_REPORT_ROOT=str(root)):
+        problem = resolve(config.problem)
     store = Store(root / "state.sqlite", config, problem, False, domain_root=root)
     publish(store)
 
+    chart = root / "docs/assets/results.svg"
+    log = root / "docs/merges.md"
+    assert "No swarm improvements" in log.read_text()
+
     async def play(agent):
+        old = chart.read_bytes()
         actor, lease = agent["id"], agent["lease"]
         task = store.context(actor)["assignment"]
         script = Path("tasks", task, "solution/solve.sh").read_text()
@@ -30,6 +40,14 @@ async def run(root):
             Submit(kind="submit", candidate=candidate, hypothesis="Harbor reference"),
         )
         store.finish(actor, lease)
+        publish(store)
+        assert old != chart.read_bytes()
+        last = store.snapshot()["report"]["merges"][-1]
+        assert last["task"] == task and last["team"] == agent["team"]
+        assert all(
+            last[key] in log.read_text() for key in ["team", "task", "lift", "change"]
+        )
+        assert last["after"] in readme.read_text()
         print(task, store.snapshot()["score"][task]["on_time"], flush=True)
 
     # Reserve both members before the first can win. Only one submits per team.
@@ -45,6 +63,12 @@ async def run(root):
     )
     assert json.loads(saved)["score"] == store.snapshot()["score"]
     resumed = Store(root / "state.sqlite", config, problem, False, domain_root=root)
+    original = log.read_text()
+    publish(resumed)
+    assert log.read_text() == original and len(resumed.report.merges) == 5
+    assert readme.read_text().startswith("Intro\n") and readme.read_text().endswith(
+        "Outro\n"
+    )
     with resumed.transaction() as db:
         db.execute("UPDATE agents SET due=0 WHERE team IS NOT NULL")
     next_agent = resumed.claim()

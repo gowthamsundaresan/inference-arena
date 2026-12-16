@@ -17,7 +17,7 @@ build-backend = "uv_build"
 
 [project.entry-points."agent_swarm.problems"]
 inference-arena = "inference_arena:MeasuredProblem"
-inference-suite = "inference_arena.simulation.problem:suite"
+inference-suite = "inference_arena.simulation.problem:League"
 inference-simulation = "inference_arena.simulation.problem:SimulationProblem"
 
 [project.scripts]

@@ -84,6 +84,6 @@ In measured mode, both integrations choose among recorded settings. Testing new 
 These tests use synthetic observations and require no model accounts or GPU. The second command requires Docker and runs Harbor’s scripted answer in a disposable environment.
 
 ```sh
-uv run --with-editable ../agent-swarm python -m tests.smoke_swarm
-uv run --with harbor==0.28.0 python -m tests.smoke_harbor
+uv run --with-editable ../agent-swarm python -m tests.integration.smoke_swarm
+uv run --with harbor==0.28.0 python -m tests.integration.smoke_harbor
 ```

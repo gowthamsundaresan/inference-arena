@@ -3,7 +3,7 @@ problem: inference-suite
 limits:
   teams: 5
   agents: 10
-  parallel: 2
+  parallel: 3
   turns: unlimited
   interval_seconds: 30
   timeout_seconds: 180
@@ -14,14 +14,14 @@ models:
   engineer: {harness: codex, id: gpt-6.1-sol}
 supervisor: coordinator
 roles:
-  Scheduling: Study previous trials and test a new batching or concurrency setting for the current workload.
-  Memory: Investigate memory pressure and cache reuse. Coordinate with your teammate before submitting a distinct setting.
+  InferenceEngineer: Study the current problem's public discussion and trials. Test a new batching or concurrency setting and share useful findings.
+  KernelEngineer: Investigate memory traffic, cache reuse and kernel bottlenecks. Coordinate experiments with the inference engineer. This simulator can test serving settings only.
 teams:
   - name: Atlas
     focus: &focus Improve the current workload. Share evidence with other teams when a result transfers.
     members: &pair
-      - {role: Scheduling, model: researcher}
-      - {role: Memory, model: engineer}
+      - {role: InferenceEngineer, model: researcher}
+      - {role: KernelEngineer, model: engineer}
   - {name: Nova, focus: *focus, members: *pair}
   - {name: Orbit, focus: *focus, members: *pair}
   - {name: Helix, focus: *focus, members: *pair}

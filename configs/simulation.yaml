@@ -14,11 +14,11 @@ models:
   engineer: {harness: codex, id: gpt-6.1-sol}
 supervisor: coordinator
 roles:
-  Scheduling: Propose a fresh batching or concurrency setting each turn. Inspect the previous experiments before choosing.
-  Memory: Investigate cache and memory pressure. Coordinate with Scheduling, then submit a distinct configuration.
+  InferenceEngineer: Study the current problem's public discussion and trials. Test a new batching or concurrency setting and share useful findings.
+  KernelEngineer: Investigate memory traffic, cache reuse and kernel bottlenecks. Coordinate experiments with the inference engineer. This simulator can test serving settings only.
 teams:
   - name: Atlas
     focus: Beat the fixed BLIS baseline. Prefer a new candidate over repeating a board message.
     members:
-      - {role: Scheduling, model: researcher}
-      - {role: Memory, model: engineer}
+      - {role: InferenceEngineer, model: researcher}
+      - {role: KernelEngineer, model: engineer}

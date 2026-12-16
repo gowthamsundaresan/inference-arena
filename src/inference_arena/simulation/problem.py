@@ -3,10 +3,14 @@
 import hashlib
 import json
 import os
+from pathlib import Path
 
 from agent_swarm.problem import Baseline, Problem, ProblemTool
+from agent_swarm.reporting import Presentation
+from agent_swarm.suite import Suite
 from pydantic import BaseModel, ConfigDict
 
+from ..workload import MIXES, PROFILES
 from .blis import DEFAULTS, OPTIONS, binary, simulate, validate
 from .runner import PROTOCOL, description, reference
 
@@ -40,6 +44,32 @@ class SimulationProblem(Problem):
         return (
             description(self.profile, self.base)
             + " Use submit with a complete candidate. Each submission runs a fresh simulation. Share actual results, avoiding duplicate trials."
+        )
+
+    def presentation(self):
+        return Presentation(
+            title=self.profile.replace("-", " ").capitalize(),
+            description=MIXES[self.profile]
+            + " BLIS simulation of Llama 3.1 8B on an H100. Both first-token and generation deadlines count.",
+            metric="On time",
+            unit="%",
+            precision=3,
+            value=lambda score: 100 * score["on_time"] / score["offered"],
+        )
+
+    def describe_change(self, previous, candidate):
+        validate(previous)
+        validate(candidate)
+        fields = {
+            "max_num_batched_tokens": ("Batch tokens", lambda n: f"{n:,}"),
+            "max_num_seqs": ("Concurrent sequences", str),
+            "gpu_memory_utilization": ("GPU memory", lambda n: f"{n:.0%}"),
+            "enable_prefix_caching": ("Prefix caching", lambda b: "on" if b else "off"),
+        }
+        return " · ".join(
+            f"{label} {fmt(previous[k])} → {fmt(candidate[k])}"
+            for k, (label, fmt) in fields.items()
+            if previous[k] != candidate[k]
         )
 
     def baseline(self):
@@ -79,9 +109,13 @@ class SimulationProblem(Problem):
             )
 
 
-def suite():
-    from agent_swarm.suite import Suite
+class League(Suite):
+    def __init__(self):
+        super().__init__({name: SimulationProblem(name) for name in PROFILES})
+        self.report_root = os.environ.get("ARENA_REPORT_ROOT")
 
-    from ..workload import PROFILES
+    def write_report(self, report):
+        if self.report_root:
+            from ..reporting.league import export
 
-    return Suite({name: SimulationProblem(name) for name in PROFILES})
+            export(Path(self.report_root), report)
