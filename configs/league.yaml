@@ -1,5 +1,5 @@
 name: Inference Arena
-problem: inference-competitive
+problem: inference-frontier
 standings: run
 limits:
   teams: 100
@@ -8,7 +8,7 @@ limits:
   parallel: unlimited
   evaluations: auto
   evaluation_cpus: 2
-  evaluation_memory_mb: 8192
+  evaluation_memory_mb: 1024
   supervisor_interval_seconds: 300
   turns: unlimited
   interval_seconds: 30
@@ -23,31 +23,31 @@ models:
   engineer: {harness: codex, id: gpt-6.2-astra}
 supervisor: coordinator
 roles:
-  InferenceEngineer: Study the current problem's public discussion and trials. Test a new batching or concurrency setting and share useful findings.
-  KernelEngineer: Investigate memory traffic, cache reuse and kernel bottlenecks. Coordinate experiments with the inference engineer. This simulator can test serving settings only.
+  InferenceEngineer: Design an online serving policy. Check the baseline and run development replays. Share useful findings.
+  SystemsEngineer: Analyze memory, compute and queueing costs. Test policy changes with the inference engineer.
 teams:
   - name: Atlas
     focus: &focus Improve the current workload. Share evidence with other teams when a result transfers.
     members:
       - {role: InferenceEngineer, model: opus}
-      - {role: KernelEngineer, model: engineer}
+      - {role: SystemsEngineer, model: engineer}
   - name: Nova
     focus: *focus
     members:
       - {role: InferenceEngineer, model: fable}
-      - {role: KernelEngineer, model: engineer}
+      - {role: SystemsEngineer, model: engineer}
   - name: Orbit
     focus: *focus
     members:
       - {role: InferenceEngineer, model: sonnet}
-      - {role: KernelEngineer, model: engineer}
+      - {role: SystemsEngineer, model: engineer}
   - name: Helix
     focus: *focus
     members:
       - {role: InferenceEngineer, model: opus}
-      - {role: KernelEngineer, model: sol}
+      - {role: SystemsEngineer, model: sol}
   - name: Vega
     focus: *focus
     members:
       - {role: InferenceEngineer, model: fable}
-      - {role: KernelEngineer, model: sol}
+      - {role: SystemsEngineer, model: sol}

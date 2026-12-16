@@ -3,14 +3,17 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-if [ -n "${BLIS_LINUX:-}" ]; then
-    install -m 755 "$BLIS_LINUX" "$tmp/blis"
-elif [ "$(uname -s)" = Linux ] && [ -x runs/blis ]; then
-    install -m 755 runs/blis "$tmp/blis"
-else
-    GOOS=linux scripts/build-blis.sh "$tmp/blis"
-fi
 cp -R src/inference_arena "$tmp/"
 find "$tmp" -type d -name __pycache__ -prune -exec rm -rf {} +
-cp docker/Simulator.Dockerfile "$tmp/Dockerfile"
-docker build -t inference-arena-sim:0.26.0-v2 "$tmp"
+case "${1:-cpu}" in
+cpu)
+    PYTHONPATH=src python3 -m inference_arena.frontier.cli fetch
+    mkdir "$tmp/inputs"
+    cp "${ARENA_INPUTS:-runs/inputs}/conversation.jsonl" "${ARENA_INPUTS:-runs/inputs}/toolagent.jsonl" "$tmp/inputs/"
+    docker build -f docker/Simulator.Dockerfile -t inference-arena-cpu:v1 "$tmp"
+    ;;
+gpu)
+    docker build -f docker/GPU.Dockerfile -t inference-arena-gpu:v1 "$tmp"
+    ;;
+*) exit 2 ;;
+esac

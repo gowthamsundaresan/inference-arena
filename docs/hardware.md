@@ -1,7 +1,6 @@
 # Measure a live inference server
 
-Run these commands from the [repository root](../README.md) after `uv sync --locked`. A live server is required for measurement. Only the integration checks at the end use synthetic timings.
-
+This optional client uses its own synthetic traffic profiles. It is independent of the five Harbor tasks. Run these commands from the [repository root](../README.md) after `uv sync --locked`. A live server is required for measurement. Only the integration checks at the end use synthetic timings.
 
 Use an isolated, trusted vLLM server. The examples below assume the server listens on `http://127.0.0.1:8000/v1/completions`. Pass `--url` to change it. Use a private connection without a buffering proxy.
 

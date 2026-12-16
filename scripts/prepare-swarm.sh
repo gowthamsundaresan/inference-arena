@@ -1,15 +1,5 @@
 #!/bin/sh
 set -eu
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/inference-arena"
-mkdir -p "$cache" runs
-pin=$(sed -n 's/^pin=//p' scripts/build-blis.sh)
-test -n "$pin"
-binary="$cache/blis-$pin"
-if [ ! -x "$binary" ]; then
-    command -v go >/dev/null || {
-        echo "Install Go on the server to build BLIS, or place the pinned executable at $binary." >&2
-        exit 1
-    }
-    sh scripts/build-blis.sh "$binary"
-fi
-install -m 755 "$binary" runs/blis
+cd "$(dirname "$0")/.."
+export ARENA_INPUTS="$PWD/runs/inputs"
+python -m inference_arena.frontier.cli fetch

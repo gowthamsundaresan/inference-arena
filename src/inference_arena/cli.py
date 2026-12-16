@@ -5,7 +5,7 @@ from importlib import import_module
 
 COMMANDS = {
     "trace": ("workload", "Generate or score a seeded one-hour trace"),
-    "simulate": ("simulation.runner", "Run a CPU-only BLIS experiment"),
+    "bench": ("frontier.cli", "Run inference policy benchmarks and inspect baselines"),
     "replay": ("measurement.replay", "Probe or measure a live vLLM server"),
     "compare": ("measurement.compare", "Compare repeated hardware measurements"),
     "bundle": ("harbor.bundle", "Export measured choices as a Harbor task"),
