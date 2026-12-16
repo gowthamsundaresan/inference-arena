@@ -116,7 +116,9 @@ class SimulationProblem(Problem):
 class League(Suite):
     def __init__(self):
         super().__init__({name: SimulationProblem(name) for name in PROFILES})
-        self.report_root = os.environ.get("ARENA_REPORT_ROOT")
+        self.report_root = os.environ.get("ARENA_REPORT_ROOT") or os.environ.get(
+            "SWARM_PROJECT_ROOT"
+        )
 
     def write_report(self, report):
         if self.report_root:

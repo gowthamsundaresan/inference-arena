@@ -3,7 +3,7 @@ problem: inference-arena
 limits: {teams: 2, agents: 4, parallel: 2, turns: 12, interval_seconds: 10}
 models:
   codex: {harness: codex, id: gpt-6.3-astra}
-  claude: {harness: claude, id: claude-opus-4-6}
+  claude: {harness: claude, id: claude-opus-5-5}
 supervisor: codex
 roles:
   Serving: Evaluate scheduling and batching choices against the workload.

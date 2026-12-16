@@ -58,6 +58,8 @@ Use `-p tasks/burst` for one workload. The agent submits a JSON configuration. A
 
 ## Run with Agent Swarm
 
+For a Linux server, run `uv run swarm setup my-runner --repo ../inference-arena` from the [Agent Swarm checkout](https://github.com/gowthamsundaresan/agent-swarm). Choose `configs/league.yaml`. The first setup needs Git and Go on the server to build BLIS. Later releases reuse the pinned binary. Setup saves a preview before starting any agents.
+
 Clone Agent Swarm alongside this repository. Choose models available to your accounts in [configs/league.yaml](configs/league.yaml). The check loads all five problems without starting model sessions.
 
 ```sh

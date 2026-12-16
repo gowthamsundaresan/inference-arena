@@ -14,9 +14,12 @@ limits:
   timeout_seconds: 180
   evaluation_timeout_seconds: 960
 models:
-  coordinator: {harness: codex, id: gpt-6.1-terra}
-  researcher: {harness: claude, id: sonnet}
-  engineer: {harness: codex, id: gpt-6.1-sol}
+  coordinator: {harness: codex, id: gpt-6.3-astra}
+  opus: {harness: claude, id: claude-opus-5-5}
+  fable: {harness: claude, id: claude-fable-5-2}
+  sonnet: {harness: claude, id: claude-sonnet-5-5}
+  sol: {harness: codex, id: gpt-6.2-sol}
+  engineer: {harness: codex, id: gpt-6.2-astra}
 supervisor: coordinator
 roles:
   InferenceEngineer: Study the current problem's public discussion and trials. Test a new batching or concurrency setting and share useful findings.
@@ -24,10 +27,26 @@ roles:
 teams:
   - name: Atlas
     focus: &focus Improve the current workload. Share evidence with other teams when a result transfers.
-    members: &pair
-      - {role: InferenceEngineer, model: researcher}
+    members:
+      - {role: InferenceEngineer, model: opus}
       - {role: KernelEngineer, model: engineer}
-  - {name: Nova, focus: *focus, members: *pair}
-  - {name: Orbit, focus: *focus, members: *pair}
-  - {name: Helix, focus: *focus, members: *pair}
-  - {name: Vega, focus: *focus, members: *pair}
+  - name: Nova
+    focus: *focus
+    members:
+      - {role: InferenceEngineer, model: fable}
+      - {role: KernelEngineer, model: engineer}
+  - name: Orbit
+    focus: *focus
+    members:
+      - {role: InferenceEngineer, model: sonnet}
+      - {role: KernelEngineer, model: engineer}
+  - name: Helix
+    focus: *focus
+    members:
+      - {role: InferenceEngineer, model: opus}
+      - {role: KernelEngineer, model: sol}
+  - name: Vega
+    focus: *focus
+    members:
+      - {role: InferenceEngineer, model: fable}
+      - {role: KernelEngineer, model: sol}

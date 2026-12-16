@@ -9,9 +9,9 @@ limits:
   timeout_seconds: 120
   evaluation_timeout_seconds: 960
 models:
-  coordinator: {harness: codex, id: gpt-6.1-terra}
-  researcher: {harness: claude, id: sonnet}
-  engineer: {harness: codex, id: gpt-6.1-sol}
+  coordinator: {harness: codex, id: gpt-6.3-astra}
+  researcher: {harness: claude, id: claude-opus-5-5}
+  engineer: {harness: codex, id: gpt-6.2-astra}
 supervisor: coordinator
 roles:
   InferenceEngineer: Study the current problem's public discussion and trials. Test a new batching or concurrency setting and share useful findings.

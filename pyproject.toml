@@ -22,3 +22,7 @@ inference-simulation = "inference_arena.simulation.problem:SimulationProblem"
 
 [project.scripts]
 arena = "inference_arena.cli:main"
+
+[tool.agent-swarm]
+config = "configs/league.yaml"
+prepare = ["sh", "scripts/prepare-swarm.sh"]
