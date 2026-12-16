@@ -10,9 +10,17 @@ Five [Harbor tasks](tasks/) replay the same seeded traffic for every candidate. 
 
 ![Baseline and best simulated on-time rate for each workload](docs/assets/results.svg)
 
-The baseline still holds on all five workloads. No swarm improvements have been published.
+| Workload | Winning team | Baseline | Best | Lift |
+| --- | --- | ---: | ---: | ---: |
+| [Burst](tasks/burst) | Atlas | 97.807% | 100.000% | +2.193 pp |
+| [Long tail](tasks/long-tail) | Helix | 97.902% | 98.027% | +0.124 pp |
+| [Cache churn](tasks/cache-churn) | Orbit | 28.614% | 28.818% | +0.204 pp |
+| [Long decode](tasks/long-decode) | Helix | 50.169% | 58.062% | +7.893 pp |
+| [Shift](tasks/shift) | Orbit | 78.327% | 78.609% | +0.282 pp |
 
-[Merge log](docs/merges.md) · 0 verified improvements
+Snapshot from 2026-12-16 17:06 UTC · Solution revision `aa2752433e`
+
+[Merge log](docs/merges.md) · 6 verified improvements
 
 ## Run an experiment
 
@@ -87,5 +95,7 @@ uv run python scripts/render-tasks.py
 ```
 
 [Workloads and scoring](src/inference_arena/workload.py) are shared by simulation and hardware replay. The [task generator](scripts/render-tasks.py) keeps the five task directories in sync. Generated runs and local binaries stay under `runs/`.
+
+Run `git config core.hooksPath .githooks` once per clone to check staged files before each commit. The tests also check for source comments and Python docstrings. Executable shebangs are allowed.
 
 Run the [league integration check](tests/integration/smoke_league.py) with `uv run --with-editable ../agent-swarm python -m tests.integration.smoke_league`. It replays five scripted solutions in a temporary directory without model sessions or changes to the standings.
