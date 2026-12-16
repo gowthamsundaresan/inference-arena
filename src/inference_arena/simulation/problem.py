@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 
@@ -45,6 +46,9 @@ class SimulationProblem(Problem):
             description(self.profile, self.base)
             + " Use submit with a complete candidate. Each submission runs a fresh simulation. Share actual results, avoiding duplicate trials."
         )
+
+    def search_space_size(self):
+        return math.prod(map(len, OPTIONS.values()))
 
     def presentation(self):
         return Presentation(

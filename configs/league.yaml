@@ -1,9 +1,14 @@
 name: Inference Arena
 problem: inference-suite
 limits:
-  teams: 5
-  agents: 10
-  parallel: 3
+  teams: 100
+  agents: 200
+  team_size: 2
+  parallel: unlimited
+  evaluations: auto
+  evaluation_cpus: 2
+  evaluation_memory_mb: 8192
+  supervisor_interval_seconds: 300
   turns: unlimited
   interval_seconds: 30
   timeout_seconds: 180

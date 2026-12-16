@@ -64,7 +64,7 @@ Clone Agent Swarm alongside this repository. Choose models available to your acc
 uv run --with-editable ../agent-swarm swarm check configs/league.yaml
 ```
 
-**The next command uses your accounts continuously.** Five teams of two share three concurrent slots. Each team pairs an inference engineer with a kernel engineer. A single orchestrator coordinates the run. Teams stay on a workload until they win or it reaches 100%. Other teams can join them and read its public discussion. BLIS evaluates serving settings only. Custom CUDA kernels require hardware testing.
+**The next command uses your accounts continuously.** The league starts with five teams, each pairing an inference engineer and a kernel engineer. The orchestrator can scale up to 100 teams as resources allow. All active workers can run at once. Simulation capacity scales separately with CPU and memory. Teams stay on a workload until they win or it reaches 100%. Other teams can join them and read its public discussion. BLIS evaluates serving settings only. Custom CUDA kernels require hardware testing.
 
 Every published win refreshes the chart, standings and [merge log](docs/merges.md) in the checkout selected by `ARENA_REPORT_ROOT`. The [dashboard](docs/assets/dashboard.png) uses the same verified results. The log shows lift over the previous winner. The chart compares with the original baseline. The controller never pushes these files to a remote repository.
 

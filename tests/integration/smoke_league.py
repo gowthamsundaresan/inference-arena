@@ -13,6 +13,7 @@ from agent_swarm.config import Config, Submit
 from agent_swarm.problem import resolve
 from agent_swarm.publish import publish
 from agent_swarm.store import Store
+from agent_swarm.tools import Turn
 
 
 async def run(root):
@@ -56,6 +57,20 @@ async def run(root):
         assert agent["team"] == partner["team"]
         store.finish(partner["id"], partner["lease"])
         await play(agent)
+        # Each promotion schedules an immediate review, even during a cooldown.
+        reviewer = store.claim()
+        assert reviewer["id"] == "supervisor"
+        turn = Turn(store, reviewer, False)
+        result = await turn.call(
+            "tool_call", {"name": "search_coverage", "arguments": {}}
+        )
+        coverage = result["result"]["coverage"]
+        assert (
+            sum(row["distinct_trials"] for row in coverage.values())
+            == store.snapshot()["totals"]["trials"]
+        )
+        assert all(row["search_space"] == 448 for row in coverage.values())
+        store.finish("supervisor", reviewer["lease"])
     publish(store)
     assert store.snapshot()["totals"] == {"promotions": 5, "trials": 5}
     saved = subprocess.check_output(
