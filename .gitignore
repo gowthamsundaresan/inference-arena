@@ -5,3 +5,6 @@ __pycache__/
 runs/
 dist/
 .DS_Store
+.hypothesis/
+.env
+.env.*

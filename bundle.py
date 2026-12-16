@@ -52,7 +52,15 @@ def build(manifest, dest):
             raise ValueError("Expected distinct settings")
         if not configs and config != {}:
             raise ValueError("Choice 0 must use engine defaults")
-        with (manifest.parent / run["observations"]).open() as stream:
+        observations = manifest.parent / run["observations"]
+        if "observations_sha256" in run:
+            with observations.open("rb") as stream:
+                if (
+                    hashlib.file_digest(stream, "sha256").hexdigest()
+                    != run["observations_sha256"]
+                ):
+                    raise ValueError("Observations changed after comparison")
+        with observations.open() as stream:
             result = score(requests, map(json.loads, stream))
         configs.append(config)
         scores.append(result["good"])
@@ -87,6 +95,18 @@ You must strictly beat it to earn a reward.
 Write just the integer choice ID to /logs/artifacts/choice.json. Your choice is
 scored against measurements already recorded for this exact hour.
 """)
+    (tests / "choices.json").write_text(
+        json.dumps(
+            {
+                "hardware": hardware,
+                "engine": engine,
+                "model": model,
+                "mix": MIXES[profile],
+                "settings": configs,
+            },
+            sort_keys=True,
+        )
+    )
     (tests / "scores.json").write_text(
         json.dumps(
             {

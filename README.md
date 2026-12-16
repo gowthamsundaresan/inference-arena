@@ -2,18 +2,19 @@
 
 How many requests can an inference server finish correctly and on time when the traffic changes over an hour?
 
-This first version generates five repeatable traffic patterns, scores trusted replay logs, and builds [Harbor tasks](https://docs.harborframework.com/tasks/overview) that let agents choose among measured settings. **No GPU baseline has been measured yet.** The chart shows requests sent to a server. It contains no performance results.
+Generate five repeatable traffic patterns, replay them against vLLM, and compare serving settings on the same hardware. [Harbor](https://docs.harborframework.com/tasks/overview) and [Agent Swarm](https://github.com/gowthamsundaresan/agent-swarm) can use the same measured results. **No GPU baseline has been measured yet.** The chart shows requests sent to a server. It contains no performance results.
 
 ![Five traffic profiles showing requests, input tokens and output tokens each minute](traffic.svg)
 
 ## Generate an hour of requests
 
-Use Python 3.13. The generator, chart, scorer, and unit tests need only the standard library.
+Use Python 3.13. Generating and plotting traffic needs only the standard library. Install [uv](https://docs.astral.sh/uv/) for the replay client and tests.
 
 ```sh
 python3 arena.py burst --seed 42 --write runs/burst.jsonl
 python3 plot.py
-python3 -m unittest -v
+uv sync --locked
+uv run python -m unittest -v
 ```
 
 The generator prints a SHA-256 digest and refuses to overwrite a file. Each line contains a request ID, its scheduled arrival in microseconds, input and output lengths, a shared prefix ID and length, and a seed for the remaining content. The prefix counts toward the input length. A replay client must generate identical tokens for identical prefix IDs and schedule arrivals independently of earlier responses.
@@ -37,42 +38,89 @@ Each request earns one point if it passes the quality check, produces exactly th
 
 The score is the count of successful requests. Divide by 3,600 to get successful requests per second, or by all offered requests for the success fraction. Rejections, timeouts, truncated answers, and missing records earn zero. Duplicate IDs and impossible timestamps invalidate the log. This follows the idea of measuring both stages of serving described in [DistServe](https://arxiv.org/abs/2401.09670).
 
-The replay operator supplies one JSON record per request. A successful record has `id`, `status` set to `"ok"`, `first_us` and `last_us` relative to the replay start, `output_tokens`, and a boolean `quality_ok`. A failed record has `id` and a status of `"timeout"`, `"error"`, or `"rejected"`. Only use logs from a trusted measurement process. The scorer cannot establish their provenance.
+## Run a measured comparison
+
+Use an isolated, trusted vLLM server. The examples below assume the server listens on `http://127.0.0.1:8000/v1/completions`. Pass `--url` to change it. Use a private connection without a buffering proxy.
+
+The client sends synthetic token IDs from 256 through 15,999. Choose a tokenizer where these are ordinary tokens and a context window of at least 24,832 tokens. The [vLLM completion API](https://github.com/vllm-project/vllm/blob/main/vllm/entrypoints/openai/completion/protocol.py) must support streaming prompt and generated token IDs. These requests exercise serving behavior. They do not measure language understanding.
+
+### 1. Record the expected output
+
+Set `MODEL` to the served model name and `REVISION` to the exact checkpoint revision. Use the trusted default server for this step. Check streaming support with two requests first. The probe checks the response format and writes no score.
 
 ```sh
-python3 arena.py burst --seed 42 --score runs/default.jsonl
+uv run python replay.py probe burst --model "$MODEL" --revision "$REVISION"
 ```
 
-## Build a Harbor task
-
-Measure the engine defaults and at least one alternative on the same machine, model revision, engine build, and exact trace. Save a manifest like the following alongside the observation files. Replace the placeholders with actual run details.
-
-```json
-{
-  "profile": "burst",
-  "seed": 42,
-  "hardware": "<GPU and count>",
-  "model": "<checkpoint and revision>",
-  "engine": "<version and image digest>",
-  "runs": [
-    {"settings": {}, "trace_sha256": "<digest>", "observations": "default.jsonl"},
-    {"settings": {"max_num_seqs": 64}, "trace_sha256": "<digest>", "observations": "tuned.jsonl"}
-  ]
-}
-```
+Reference generation sends the entire trace without the one-hour spacing, with four requests in flight by default. It can take longer than an hour.
 
 ```sh
-python3 bundle.py runs/manifest.json dist/burst
+uv run python replay.py reference burst --model "$MODEL" --revision "$REVISION" \
+  --reference runs/burst-reference.json
 ```
 
-The builder requires a measured improvement over the defaults. The agent sees the configurations and the baseline score. It submits one integer choice. A [separate verifier](https://docs.harborframework.com/tasks/separate-verifier) returns the measured success fraction if the choice beats the baseline and zero otherwise. Keep the measurements and verifier outside the agent workspace.
+Repeat the command to resume an interrupted reference. The client stores a hash of each greedy completion. During measurement it checks the returned prompt, counts the generated tokens and matches their full sequence against that hash. A single token difference loses the point. Numerical variation between batches can change valid outputs, so check the default mismatch rate before interpreting a speedup.
 
-To test the handoff with synthetic timestamps, start Docker and run the following command. The test uses Harbor’s scripted answer and requires no model account or GPU.
+### 2. Measure the same hour with each setting
+
+Set `HARDWARE` to the GPU model and count, and `ENGINE` to the serving build and image digest. The operator starts the server with each configuration. **The settings argument records what you started. It does not reconfigure the server.** Keep hardware, model, build, warm-up, and starting cache state consistent. Alternate defaults and alternatives to reduce drift.
 
 ```sh
+uv run python replay.py measure burst --model "$MODEL" --revision "$REVISION" \
+  --reference runs/burst-reference.json --hardware "$HARDWARE" --engine "$ENGINE" \
+  --out runs/default-1
+
+# Restart the server with max_num_seqs set to 64 before this example.
+uv run python replay.py measure burst --model "$MODEL" --revision "$REVISION" \
+  --reference runs/burst-reference.json --hardware "$HARDWARE" --engine "$ENGINE" \
+  --settings '{"max_num_seqs":64}' --out runs/tuned-1
+```
+
+Use fresh output directories for repeats 2 and 3. One comparison with three repeats of two configurations takes at least six GPU hours plus reference generation, warm-up, and restarts. One alternative is an example, and establishing a competitive standard baseline will require testing several conventional settings.
+
+Each timed run writes one record per arrival in `observations.jsonl`. `run.json` appears only after every request has settled. The client records token arrival times relative to a monotonic clock. Timeouts start at the scheduled arrival and expire after 150 seconds. The client aborts if its own in-flight limit is reached. Increase `--capacity` only if the load generator has sufficient resources.
+
+### 3. Compare the repeats
+
+```sh
+uv run python compare.py --reference runs/burst-reference.json --out runs/comparison \
+  runs/default-{1,2,3} runs/tuned-{1,2,3}
+```
+
+Open `runs/comparison/results.svg` to see each configuration’s median and range. `report.json` includes every repeat score. The provisional rule requires equal odd repeat counts of at least three. A win requires the lowest candidate score to exceed the highest default score. This conservative rule is a first screen for noisy results.
+
+The comparison rejects changed or duplicated logs, missing requests, stream errors, mismatched experiments, and runs where the 99th percentile of dispatch delay exceeds 10 ms. Rejections and timeouts still count as missed requests. Keep the measurement process, settings metadata and logs under operator control. Hashes detect inconsistent files but cannot prove who ran the server.
+
+### 4. Use the results in Harbor or Agent Swarm
+
+A confirmed win produces `manifest.json`. The task builder uses the median run for each eligible choice. It leaves out apparent median improvements whose repeat ranges overlap the defaults. The chart retains all choices.
+
+```sh
+uv run python bundle.py runs/comparison/manifest.json dist/burst
+```
+
+Harbor agents submit an integer choice ID. The [separate verifier](https://docs.harborframework.com/tasks/separate-verifier) returns the measured success fraction if the choice beats the baseline and zero otherwise. Keep the verifier and measurements outside agent workspaces.
+
+For Agent Swarm, clone its repository alongside this one and edit the model names in [swarm.yaml](swarm.yaml) for your accounts. The check loads the measured task without making model requests.
+
+```sh
+export ARENA_TASK="$PWD/dist/burst"
+uv run --with ../agent-swarm swarm check swarm.yaml
+```
+
+The following command uses your Claude Code and Codex accounts. Agents submit one choice ID in a list. The controller compares the successful request count against the current best and records strict improvements in its local solution repository.
+
+```sh
+uv run --with ../agent-swarm swarm run swarm.yaml --state runs/swarm-burst
+```
+
+Both integrations currently choose among measured settings. Testing previously unseen configurations or custom kernels requires a separate GPU execution service.
+
+## Check the integrations locally
+
+These tests use synthetic observations and require no model accounts or GPU. The second command requires Docker and runs Harbor’s scripted answer in a disposable environment.
+
+```sh
+uv run --with ../agent-swarm python smoke_swarm.py
 uv run --no-project --python 3.13 --with harbor==0.28.0 python smoke_harbor.py
 ```
-
-## Next milestone
-
-Build the timed GPU replay client and independent output checks. Compare engine defaults with a tuned standard configuration using repeated runs, then connect verified results to [Agent Swarm](https://github.com/gowthamsundaresan/agent-swarm). The current task supports previously measured settings only. New configurations and custom kernels will need isolated execution on real hardware.

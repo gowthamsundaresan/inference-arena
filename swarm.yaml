@@ -1,0 +1,16 @@
+name: Inference Arena
+problem: inference-arena
+limits: {teams: 2, agents: 4, parallel: 2, turns: 12, interval_seconds: 10}
+models:
+  codex: {harness: codex, id: gpt-6.3-astra}
+  claude: {harness: claude, id: claude-opus-4-6}
+supervisor: codex
+roles:
+  Serving: Evaluate scheduling and batching choices against the workload.
+  Memory: Evaluate memory use, prefix reuse and the cost of long requests.
+teams:
+  - name: Replay
+    focus: Find the measured configuration with the most correct, on-time completions.
+    members:
+      - {role: Serving, model: codex}
+      - {role: Memory, model: claude}
