@@ -37,7 +37,7 @@ uv run arena proof compile attention.cu --arch 90 --out runs/probe
 uv run arena proof check runs/probe
 ```
 
-The full setup builds the [pinned Lachesis project](https://github.com/builtin-pb/lachesis/tree/bff6b9f7802ff73a7f4776241f99f93f0fa5f50b/Lachesis) under `runs/lachesis`. Allow time and disk space for the first build. Set `ARENA_LACHESIS` to reuse an existing clean Lean project directory containing `lakefile.toml`. The smoke test audits the upstream guarded-store example. Its scope is limited to that example.
+The full setup builds the required modules from the [pinned Lachesis project](https://github.com/builtin-pb/lachesis/tree/bff6b9f7802ff73a7f4776241f99f93f0fa5f50b/Lachesis) under `runs/lachesis`. Allow time and disk space for the first build. Set `ARENA_LACHESIS` to reuse an existing clean Lean project directory containing `lakefile.toml`. The smoke test audits the upstream guarded-store example. Its scope is limited to that example.
 
 Use `compile` only with your own trusted source. [NVRTC](https://docs.nvidia.com/cuda/nvrtc/index.html) can emit PTX without a GPU. It needs the compiler library and headers. The defaults are `libnvrtc.so.12` and `/usr/local/cuda/include`. Override them with `ARENA_NVRTC` and `ARENA_CUDA_INCLUDES` (colon-separated paths on Linux). Choose the target compute capability for the intended GPU. To inspect an existing Harbor build, skip compilation and point `check` at its verifier output directory.
 

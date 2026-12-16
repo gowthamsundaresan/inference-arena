@@ -60,6 +60,10 @@ def project():
 
 def check(code, names, data=None):
     path = project()
+    env = os.environ.copy()
+    cache = path / ".lake" / "arena" / REVISION
+    if cache.is_dir():
+        env["LEAN_PATH"] = str(cache)
     with TemporaryDirectory() as tmp:
         file = Path(tmp) / "Check.lean"
         if data is not None:
@@ -68,6 +72,7 @@ def check(code, names, data=None):
         proc = subprocess.run(
             ["lake", "env", "lean", str(file)],
             cwd=path,
+            env=env,
             capture_output=True,
             text=True,
             timeout=20,

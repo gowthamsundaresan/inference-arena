@@ -14,9 +14,11 @@ if [ ! -e "$repo" ]; then
     git -C "$repo" checkout --detach "$pin"
 fi
 ARENA_LACHESIS="$project" PYTHONPATH=src python3 -c 'from inference_arena.verification.checker import project; print(project())'
+builder="$PWD/scripts/build-lachesis.py"
 cd "$project"
 export LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-3}
 lake exe cache get Mathlib.Tactic.FieldSimp Mathlib.Tactic.Ring Mathlib.Algebra.Field.Rat
 if [ "${1:-full}" = "--math" ]; then exit 0; fi
-lake exe cache get $(find Model Front Proofs/Kit Tools .lake/packages/floatlib/FloatLib -name '*.lean' -exec awk '/^(public |private |meta )*import Mathlib/ {for(i=1;i<=NF;i++) if ($i ~ /^Mathlib(\.|$)/) print $i}' {} + | sort -u)
-lake build Proofs.Small.K1.Theorem
+lake exe cache get $(find Model Front Proofs/Kit Tools Tests/Decided.lean Tests/Racer.lean .lake/packages/floatlib/FloatLib -name '*.lean' -exec awk '/^(public |private |meta )*import Mathlib/ {for(i=1;i<=NF;i++) if ($i ~ /^Mathlib(\.|$)/) print $i}' {} + | sort -u)
+lake build +FloatLib.Floats.Formats.BinaryInterchange.Model.Fields.Proof:olean +FloatLib.Floats.Formats.BinaryInterchange.Model.Carrier:olean +FloatLib.Floats.Formats.BinaryInterchange.Format.Catalog:olean
+lake env python3 "$builder" "$pin"
